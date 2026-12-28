@@ -20,6 +20,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-
 .plus{background:#16a34a;color:#fff;width:58px;height:58px;border-radius:50%;font-size:34px;margin-top:-28px;border:5px solid #f6f7f6}
 dialog{border:0;border-radius:20px;width:92%;max-width:420px}input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #ddd;border-radius:12px}
 .badge{background:#dcfce7;color:#166534;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.cari{width:calc(100% - 28px);margin:14px;background:#fff}
 </style></head><body>
 <div id="loginPage"><div>
 <div class="ico" style="width:64px;height:64px;font-size:30px;margin:auto">▣</div>
@@ -28,37 +29,96 @@ dialog{border:0;border-radius:20px;width:92%;max-width:420px}input,select{width:
 </div></div>
 <div id="app">
 <header><div class="logo"><div class="ico">▣</div>Mitra cell</div><div class="avatar">M</div></header>
-<div class="card">Bersih periode ini<h1 id="bersih">Rp0</h1><span id="ringkas">Omset 0 · Pengeluaran 0</span></div>
+<div id="halServis">
+<div class="card">Bersih periode ini<h1 id="bersih">Rp0</h1><span id="ringkas"></span></div>
 <div class="tabs" id="tabs"></div><div id="list"></div>
-<nav><div><b style="color:#16a34a">▣<br>Servis</b></div><div onclick="alert('Total servis: '+data.length)">▥<br>Laporan</div>
-<button class="plus" onclick="dlg.showModal()">+</button>
-<div onclick="operasional()">$<br>Operasional</div><div onclick="alert('Garansi 7 hari')">🛡<br>Garansi</div></nav>
+</div>
+<div id="halStok" style="display:none">
+<input class="cari" id="cariStok" placeholder="🔍 Cari stok..." oninput="renderStok()">
+<div style="margin:0 14px"><button class="btn" style="width:100%" onclick="dlgStok.showModal()">+ Tambah Stok</button></div>
+<div id="listStok"></div>
+</div>
+<nav>
+<div onclick="halaman('servis')"><b style="color:#16a34a">▣<br>Servis</b></div>
+<div onclick="halaman('stok')">▦<br>Stok</div>
+<button class="plus" onclick="bukaServis()">+</button>
+<div onclick="operasional()">$<br>Operasional</div>
+<div onclick="alert('Garansi 7 hari')">🛡<br>Garansi</div>
+</nav>
 </div>
 <dialog id="dlg"><h3>+ Servis masuk</h3>
 <input id="nama" placeholder="Nama konsumen"><input id="nohp" placeholder="No HP">
 <input id="unit" placeholder="Tipe HP, contoh Vivo Y21"><input id="rusak" placeholder="Kerusakan">
 <input id="harga" type="number" placeholder="Harga servis"><input id="dp" type="number" placeholder="DP">
 <select id="status"><option>Proses</option><option>Selesai</option><option>Cancel</option></select>
+<label>Pakai stok (otomatis berkurang)</label>
+<select id="pakaiStok"></select>
+<input id="qtyStok" type="number" value="1" placeholder="Jumlah dipakai">
 <button class="btn" style="width:100%" onclick="simpan()">Simpan Servis</button>
 <button onclick="dlg.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
+<dialog id="dlgStok"><h3>+ Tambah Stok</h3>
+<input id="sNama" placeholder="Nama barang, contoh LCD Vivo Y21">
+<input id="sJumlah" type="number" placeholder="Jumlah">
+<input id="sModal" type="number" placeholder="Harga modal">
+<input id="sJual" type="number" placeholder="Harga jual">
+<button class="btn" style="width:100%" onclick="simpanStok()">Simpan Stok</button>
+<button onclick="dlgStok.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
 <script>
-let data=JSON.parse(localStorage.mitracell||'[]'),filter='Semua',keluar=+localStorage.keluar||0,dariCloud=false;
+let data=JSON.parse(localStorage.mitracell||'[]');
+let stok=JSON.parse(localStorage.stok||'[]');
+let filter='Semua',keluar=+localStorage.keluar||0,dariCloud=false;
 const rp=n=>'Rp'+(+n||0).toLocaleString('id-ID');
+function halaman(h){
+ halServis.style.display=h=='servis'?'block':'none';
+ halStok.style.display=h=='stok'?'block':'none';
+ if(h=='stok')renderStok();
+}
+function simpanSemua(){
+ localStorage.mitracell=JSON.stringify(data);
+ localStorage.stok=JSON.stringify(stok);
+ localStorage.keluar=keluar;
+ if(!dariCloud&&window.simpanCloud)simpanCloud(data,keluar,stok);
+}
 function render(){
  let omset=data.filter(x=>x.status=='Selesai').reduce((a,x)=>a+ +x.harga,0);
- bersih.textContent=rp(omset-keluar);ringkas.textContent=`Omset ${rp(omset)} · Pengeluaran ${rp(keluar)}`;
+ bersih.textContent=rp(omset-keluar);
+ ringkas.textContent='Omset '+rp(omset)+' · Pengeluaran '+rp(keluar);
  tabs.innerHTML=['Semua','Proses','Selesai','Cancel'].map(s=>`<button class="${filter==s?'on':''}" onclick="filter='${s}';render()">${s} ${s=='Semua'?data.length:data.filter(x=>x.status==s).length}</button>`).join('');
  let d=data.filter(x=>filter=='Semua'||x.status==filter);
- list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> <button onclick="hapus(${data.indexOf(x)})">Hapus</button></div>`).join('')
- :`<div class="empty"><h3>Belum ada servis</h3><button class="btn" onclick="dlg.showModal()">+ Servis masuk</button></div>`;
- localStorage.mitracell=JSON.stringify(data);localStorage.keluar=keluar;
- if(!dariCloud&&window.simpanCloud)simpanCloud(data,keluar);
+ list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.stokDipakai?' · Stok: '+x.stokDipakai:''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> <button onclick="hapus(${data.indexOf(x)})">Hapus</button></div>`).join('')
+ :`<div class="empty"><h3>Belum ada servis</h3><button class="btn" onclick="bukaServis()">+ Servis masuk</button></div>`;
+ simpanSemua();
 }
-window.setData=(d,k)=>{dariCloud=true;data=d||[];keluar=k||0;render();dariCloud=false};
-function simpan(){data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,harga:harga.value,dp:dp.value||0,status:status.value});dlg.close();render()}
+function renderStok(){
+ let q=(cariStok.value||'').toLowerCase();
+ let d=stok.filter(x=>x.nama.toLowerCase().includes(q));
+ listStok.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>Modal ${rp(x.modal)} · Jual ${rp(x.jual)}<br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> <button onclick="hapusStok(${stok.indexOf(x)})">Hapus</button></div>`).join('')
+ :`<div class="empty"><h3>Stok tidak ditemukan</h3></div>`;
+}
+function bukaServis(){
+ pakaiStok.innerHTML='<option value="-1">Tidak pakai stok</option>'+stok.map((x,i)=>`<option value="${i}">${x.nama} (sisa ${x.jumlah})</option>`).join('');
+ dlg.showModal();
+}
+function simpan(){
+ let i=+pakaiStok.value,q=+qtyStok.value||1,info='';
+ if(i>=0){
+  if(stok[i].jumlah<q)return alert('Stok tidak cukup, sisa '+stok[i].jumlah);
+  stok[i].jumlah-=q;info=stok[i].nama+' x'+q;
+ }
+ data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,harga:harga.value,dp:dp.value||0,status:status.value,stokDipakai:info});
+ dlg.close();render();
+}
+function simpanStok(){
+ if(!sNama.value)return alert('Isi nama barang');
+ stok.unshift({nama:sNama.value,jumlah:+sJumlah.value||0,modal:sModal.value||0,jual:sJual.value||0});
+ dlgStok.close();renderStok();simpanSemua();
+}
+function tambahStok(i){let n=prompt('Tambah berapa?');if(n){stok[i].jumlah+=+n;renderStok();simpanSemua()}}
+function hapusStok(i){if(confirm('Hapus stok?')){stok.splice(i,1);renderStok();simpanSemua()}}
 function ubah(i){data[i].status=data[i].status=='Proses'?'Selesai':'Proses';render()}
 function hapus(i){if(confirm('Hapus?')){data.splice(i,1);render()}}
 function operasional(){let n=prompt('Pengeluaran berapa?');if(n){keluar+=+n;render()}}
+window.setData=(d,k,s)=>{dariCloud=true;data=d||[];keluar=k||0;stok=s||[];render();renderStok();dariCloud=false};
 render();
 </script>
 <script type="module">
@@ -68,12 +128,15 @@ import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/fireba
 const firebaseConfig={apiKey:"AIzaSyDP-UVZCsj0F9Sfej6WjfQqRJSxA62HXwE",authDomain:"mitra-cell-ef972.firebaseapp.com",projectId:"mitra-cell-ef972",storageBucket:"mitra-cell-ef972.firebasestorage.app",messagingSenderId:"179214248151",appId:"1:179214248151:web:d067783126562a8e56a892"};
 const appFb=initializeApp(firebaseConfig),auth=getAuth(appFb),db=getFirestore(appFb);
 const ref=doc(db,"toko","data");
-window.simpanCloud=(d,k)=>{if(auth.currentUser)setDoc(ref,{data:d,keluar:k}).catch(e=>alert(e.message))};
+window.simpanCloud=function(d,k,s){if(auth.currentUser){setDoc(ref,{data:d,keluar:k,stok:s}).catch(function(e){alert(e.message)})}};
 window.masuk=async()=>{try{await signInWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(e){try{await createUserWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(y){alert(y.message)}}};
-onAuthStateChanged(auth,user=>{
+onAuthStateChanged(auth,function(user){
  loginPage.style.display=user?'none':'grid';
  app.style.display=user?'block':'none';
- if(user)onSnapshot(ref,s=>{if(s.exists())setData(s.data().data,s.data().keluar);else simpanCloud(JSON.parse(localStorage.mitracell||'[]'),+localStorage.keluar||0)},e=>alert(e.message));
+ if(user){onSnapshot(ref,function(s){
+  if(s.exists()){setData(s.data().data,s.data().keluar,s.data().stok)}
+  else{simpanCloud(JSON.parse(localStorage.mitracell||'[]'),+localStorage.keluar||0,JSON.parse(localStorage.stok||'[]'))}
+ },function(e){alert(e.message)})}
 });
 </script>
 </body></html>
