@@ -285,7 +285,7 @@ function ubah(i){let urut=['Masuk','Dikerjakan','Selesai','Diambil'];
  if(data[i].status=='Diambil')data[i].tglDiambil=hariIni();
  render()}
 function hapus(i){if(owner&&confirm('Hapus?')){data.splice(i,1);render()}}
-window.ambilData=()=>JSON.parse(JSON.stringify({data:data,[STRIPPED]
+window.ambilData=()=>{let o={};o.data=data;o.stok=stok;o.peng=peng;o.jual=jual;o.hp=hp;o.pin=pinOwner;return JSON.parse(JSON.stringify(o))};
 window.setData=o=>{dariCloud=true;data=o.data||[];stok=o.stok||[];peng=o.peng||[];jual=o.jual||[];hp=o.hp||[];pinOwner=o.pin||'1234';
  data.forEach(x=>{if(!x.status)x.status='Masuk'});
  render();renderStok();renderPeng();renderGaransi();renderHp();renderBuku();dariCloud=false};
