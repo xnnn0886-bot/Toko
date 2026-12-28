@@ -174,7 +174,8 @@ function masukPin(){let p=pinLogin.value.trim();
  else if(p==PIN.gombess){owner=false;aktif='gombess'}
  else{alert('PIN salah');pinLogin.value='';return}
  sudahPin=true;pinLogin.value='';muatToko();labelMode();
- if(window.masuk)masuk();else alert('Tunggu sebentar, aplikasi lagi dimuat')}
+ if(window.masuk){masuk();setTimeout(()=>window.cekMasuk&&cekMasuk(),800)}
+ else alert('Tunggu sebentar, aplikasi lagi dimuat')}
 function keluar(){owner=false;sudahPin=false;aktif='mitra';muatToko();
  loginPage.style.display='grid';app.style.display='none';halaman('servis')}
 function labelMode(){btnMode.textContent=(owner?'👑 Owner':'🔒 Admin '+(aktif=='mitra'?'Mitra':'Gombess'))+' · Keluar';
@@ -324,6 +325,7 @@ const appFb=initializeApp(firebaseConfig),auth=getAuth(appFb),db=getFirestore(ap
 let siap={};
 window.simpanCloud=function(t){if(auth.currentUser&&siap[t])setDoc(doc(db,"toko",t),ambilData(t)).catch(e=>alert('Gagal sinkron: '+e.message))};
 window.masuk=async()=>{try{await signInWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(e){try{await createUserWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(y){alert(y.message)}}};
+window.cekMasuk=function(){if(auth.currentUser&&sudahPin){loginPage.style.display='none';app.style.display='block';labelMode();render()}};
 onAuthStateChanged(auth,function(user){
  if(user&&sudahPin){loginPage.style.display='none';app.style.display='block';labelMode();render()}
  if(user)['mitra','gombess'].forEach(t=>{
