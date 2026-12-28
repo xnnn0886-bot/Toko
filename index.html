@@ -170,7 +170,7 @@ import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/fireba
 const firebaseConfig={apiKey:"AIzaSyDP-UVZCsj0F9Sfej6WjfQqRJSxA62HXwE",authDomain:"mitra-cell-ef972.firebaseapp.com",projectId:"mitra-cell-ef972",storageBucket:"mitra-cell-ef972.firebasestorage.app",messagingSenderId:"179214248151",appId:"1:179214248151:web:d067783126562a8e56a892"};
 const appFb=initializeApp(firebaseConfig),auth=getAuth(appFb),db=getFirestore(appFb);
 const ref=doc(db,"toko","data");
-window.simpanCloud=function(d,k,s,p){if(auth.currentUser){setDoc(ref,{data:d,[STRIPPED]
+window.simpanCloud=function(d,k,s,p){if(auth.currentUser){let o={};o.data=d;o.keluar=k;o.stok=s;o.peng=p;setDoc(ref,o)}}
 window.masuk=async()=>{try{await signInWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(e){try{await createUserWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(y){alert(y.message)}}};
 onAuthStateChanged(auth,function(user){
  loginPage.style.display=user?'none':'grid';
