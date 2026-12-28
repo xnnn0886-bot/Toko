@@ -23,6 +23,8 @@ dialog{border:0;border-radius:20px;width:92%;max-width:420px}input,select{width:
 .badge{background:#dcfce7;color:#166534;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700}
 .habis{background:#fee2e2;color:#991b1b}.cari{width:calc(100% - 28px);margin:14px;background:#fff}
 .row{display:flex;gap:10px;margin:0 14px 14px}h3.judul{margin:20px 14px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px 4px;border-bottom:1px solid #eee;text-align:right}
+td:first-child,th:first-child{text-align:left}
 </style></head><body>
 <div id="loginPage"><div>
 <div class="ico" style="width:64px;height:64px;font-size:30px;margin:auto">▣</div>
@@ -34,7 +36,13 @@ dialog{border:0;border-radius:20px;width:92%;max-width:420px}input,select{width:
 <div id="halServis">
 <div class="card">Bersih periode ini<h1 id="bersih">Rp0</h1><span id="ringkas"></span></div>
 <div class="row"><button class="btn2" onclick="bukaJual()">🛒 Jual Aksesoris</button><button class="btn2" onclick="halaman('hp')">📱 HP Second</button></div>
+<div class="row"><button class="btn2" onclick="halaman('buku')">📒 Pembukuan</button></div>
 <div class="tabs" id="tabs"></div><div id="list"></div><div id="listJual"></div>
+</div>
+<div id="halBuku" style="display:none">
+<h3 class="judul">📒 Pembukuan</h3>
+<input class="cari" id="bulanBuku" type="month" onchange="renderBuku()">
+<div id="isiBuku"></div>
 </div>
 <div id="halStok" style="display:none">
 <input class="cari" id="cariStok" placeholder="🔍 Cari stok..." oninput="renderStok()">
@@ -85,8 +93,7 @@ dialog{border:0;border-radius:20px;width:92%;max-width:420px}input,select{width:
 <button onclick="dlgPeng.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
 <dialog id="dlgJual"><h3>🛒 Jual Aksesoris</h3>
 <select id="jStok" onchange="jHarga.value=stok[this.value].jual"></select>
-<input id="jQty" type="number" value="1" placeholder="Jumlah">
-<input id="jHarga" type="number" placeholder="Harga jual per pcs">
+<input id="jQty" type="number" value="1"><input id="jHarga" type="number" placeholder="Harga jual per pcs">
 <button class="btn" style="width:100%" onclick="simpanJual()">Simpan Penjualan</button>
 <button onclick="dlgJual.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
 <dialog id="dlgHp"><h3>📱 Beli HP Second</h3>
@@ -103,9 +110,9 @@ let jual=JSON.parse(localStorage.jual||'[]'),hp=JSON.parse(localStorage.hp||'[]'
 let filter='Semua',dariCloud=false;
 const rp=n=>'Rp'+(+n||0).toLocaleString('id-ID'),hariIni=()=>new Date().toISOString().slice(0,10);
 const totalKeluar=()=>peng.reduce((a,x)=>a+ +x.nominal,0);
-function halaman(h){['Servis','Stok','Peng','Garansi','Hp'].forEach(x=>document.getElementById('hal'+x).style.display='none');
+function halaman(h){['Servis','Stok','Peng','Garansi','Hp','Buku'].forEach(x=>document.getElementById('hal'+x).style.display='none');
  document.getElementById('hal'+h[0].toUpperCase()+h.slice(1)).style.display='block';
- if(h=='stok')renderStok();if(h=='peng')renderPeng();if(h=='garansi')renderGaransi();if(h=='hp')renderHp();}
+ if(h=='stok')renderStok();if(h=='peng')renderPeng();if(h=='garansi')renderGaransi();if(h=='hp')renderHp();if(h=='buku')renderBuku();}
 function simpanSemua(){localStorage.mitracell=JSON.stringify(data);localStorage.stok=JSON.stringify(stok);
  localStorage.peng=JSON.stringify(peng);localStorage.jual=JSON.stringify(jual);localStorage.hp=JSON.stringify(hp);
  if(!dariCloud&&window.simpanCloud)simpanCloud();}
@@ -117,19 +124,43 @@ function render(){
  ringkas.textContent='Servis '+rp(servis)+' · Aksesoris '+rp(acc)+' · Untung HP '+rp(untungHp)+' · Keluar '+rp(totalKeluar());
  tabs.innerHTML=['Semua','Proses','Selesai','Cancel'].map(s=>`<button class="${filter==s?'on':''}" onclick="filter='${s}';render()">${s} ${s=='Semua'?data.length:data.filter(x=>x.status==s).length}</button>`).join('');
  let d=data.filter(x=>filter=='Semua'||x.status==filter);
- list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.stokDipakai?' · Stok: '+x.stokDipakai:''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> <button onclick="hapus(${data.indexOf(x)})">Hapus</button></div>`).join('')
+ list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.stokDipakai?' · Stok: '+x.stokDipakai:''} · ${x.tgl||''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> <button onclick="hapus(${data.indexOf(x)})">Hapus</button></div>`).join('')
  :`<div class="empty"><h3>Belum ada servis</h3><button class="btn" onclick="bukaServis()">+ Servis masuk</button></div>`;
  listJual.innerHTML=jual.length?'<h3 class="judul">Penjualan Aksesoris</h3>'+jual.map(x=>`<div class="item"><b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal} · Modal ${rp(x.modal)} · Jual ${rp(x.harga)}</small><br><b>${rp(x.qty*x.harga)}</b> <button onclick="hapusJual(${jual.indexOf(x)})">Hapus</button></div>`).join(''):'';
  simpanSemua();}
+function renderBuku(){
+ if(!bulanBuku.value)bulanBuku.value=hariIni().slice(0,7);
+ let b=bulanBuku.value,diBulan=t=>(t||'').startsWith(b);
+ let s=data.filter(x=>x.status=='Selesai'&&diBulan(x.tglSelesai||x.tgl));
+ let a=jual.filter(x=>diBulan(x.tanggal));
+ let h=hp.filter(x=>x.terjual&&diBulan(x.tglJual||x.tanggal));
+ let p=peng.filter(x=>diBulan(x.tanggal));
+ let baris=[
+  ['🔧 Servis',s.reduce((t,x)=>t+(x.modalStok||0),0),s.reduce((t,x)=>t+ +x.harga,0)],
+  ['🛒 Aksesoris',a.reduce((t,x)=>t+x.qty*(x.modal||0),0),a.reduce((t,x)=>t+x.qty*x.harga,0)],
+  ['📱 HP Second',h.reduce((t,x)=>t+x.beli,0),h.reduce((t,x)=>t+x.hargaJual,0)]];
+ let modal=baris.reduce((t,x)=>t+x[1],0),jualTotal=baris.reduce((t,x)=>t+x[2],0);
+ let keluar=p.reduce((t,x)=>t+ +x.nominal,0),untung=jualTotal-modal-keluar;
+ isiBuku.innerHTML=`<div class="item"><table>
+ <tr><th>Kategori</th><th>Modal</th><th>Penjualan</th><th>Untung</th></tr>
+ ${baris.map(x=>`<tr><td>${x[0]}</td><td>${rp(x[1])}</td><td>${rp(x[2])}</td><td><b>${rp(x[2]-x[1])}</b></td></tr>`).join('')}
+ <tr><td>💸 Pengeluaran</td><td>-</td><td>-</td><td style="color:#dc2626">-${rp(keluar)}</td></tr>
+ <tr><td><b>Total bersih</b></td><td><b>${rp(modal)}</b></td><td><b>${rp(jualTotal)}</b></td><td><b style="color:#16a34a">${rp(untung)}</b></td></tr>
+ </table></div>
+ <h3 class="judul">Rincian bulan ${b}</h3>
+ ${s.map(x=>`<div class="item">🔧 <b>${x.unit}</b> ${x.nama}<br><small>${x.tglSelesai||x.tgl} · Modal ${rp(x.modalStok||0)} · Jual ${rp(x.harga)} · Untung ${rp(x.harga-(x.modalStok||0))}</small></div>`).join('')}
+ ${a.map(x=>`<div class="item">🛒 <b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal} · Modal ${rp(x.qty*(x.modal||0))} · Jual ${rp(x.qty*x.harga)} · Untung ${rp(x.qty*(x.harga-(x.modal||0)))}</small></div>`).join('')}
+ ${h.map(x=>`<div class="item">📱 <b>${x.unit}</b><br><small>${x.tglJual||x.tanggal} · Modal ${rp(x.beli)} · Jual ${rp(x.hargaJual)} · Untung ${rp(x.hargaJual-x.beli)}</small></div>`).join('')}
+ ${p.map(x=>`<div class="item">💸 <b>${x.ket}</b><br><small>${x.tanggal}</small> <b style="color:#dc2626">-${rp(x.nominal)}</b></div>`).join('')}`;
+}
 function kartuStok(x){return `<div class="item"><b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>Modal ${rp(x.modal)} · Jual ${rp(x.jual)}<br><small>Total modal ${rp(x.modal*x.jumlah)}</small><br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> <button onclick="hapusStok(${stok.indexOf(x)})">Hapus</button></div>`}
 function renderStok(){let q=(cariStok.value||'').toLowerCase();
  let s=stok.filter(x=>(x.kategori||'Servis')=='Servis'&&x.nama.toLowerCase().includes(q));
  let a=stok.filter(x=>x.kategori=='Aksesoris'&&x.nama.toLowerCase().includes(q));
  let h=hp.filter(x=>!x.terjual&&(x.unit+' '+x.imei).toLowerCase().includes(q));
- listStok.innerHTML=
- '<h3 class="judul">🔧 Stok Servis</h3>'+(s.length?s.map(kartuStok).join(''):'<div class="empty">Kosong</div>')+
- '<h3 class="judul">🛒 Stok Aksesoris</h3>'+(a.length?a.map(kartuStok).join(''):'<div class="empty">Kosong</div>')+
- '<h3 class="judul">📱 HP Second Ready</h3>'+(h.length?h.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">Ready</span><br><small>IMEI ${x.imei}</small><br>Modal ${rp(x.beli)} · Jual ${rp(x.rencanaJual)}</div>`).join(''):'<div class="empty">Kosong</div>');}
+ listStok.innerHTML='<h3 class="judul">🔧 Stok Servis</h3>'+(s.length?s.map(kartuStok).join(''):'<div class="empty">Kosong</div>')
+ +'<h3 class="judul">🛒 Stok Aksesoris</h3>'+(a.length?a.map(kartuStok).join(''):'<div class="empty">Kosong</div>')
+ +'<h3 class="judul">📱 HP Second Ready</h3>'+(h.length?h.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">Ready</span><br><small>IMEI ${x.imei}</small><br>Modal ${rp(x.beli)} · Jual ${rp(x.rencanaJual)}</div>`).join(''):'<div class="empty">Kosong</div>');}
 function renderPeng(){totalPeng.textContent=rp(totalKeluar());
  listPeng.innerHTML=peng.length?peng.map(x=>`<div class="item"><b>${x.ket}</b><br><small>${x.tanggal}</small><br><b style="color:#dc2626">-${rp(x.nominal)}</b><br><br><button onclick="hapusPeng(${peng.indexOf(x)})">Hapus</button></div>`).join(''):`<div class="empty"><h3>Belum ada pengeluaran</h3></div>`;}
 function renderGaransi(){let q=(cariGaransi.value||'').toLowerCase();
@@ -140,7 +171,7 @@ function renderGaransi(){let q=(cariGaransi.value||'').toLowerCase();
  :`<div class="empty"><h3>Belum ada garansi</h3></div>`;}
 function renderHp(){let q=(cariHp.value||'').toLowerCase();
  let d=hp.filter(x=>(x.unit+' '+x.imei).toLowerCase().includes(q));
- listHp.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge ${x.terjual?'habis':''}">${x.terjual?'Terjual':'Ready'}</span><br><small>IMEI ${x.imei} · Dari ${x.dari} · ${x.kondisi}</small><br>Modal ${rp(x.beli)} · Jual ${rp(x.terjual?x.hargaJual:x.rencanaJual)}${x.terjual?' · Untung <b>'+rp(x.hargaJual-x.beli)+'</b>':''}<br><br>${x.terjual?'':`<button onclick="jualHp(${hp.indexOf(x)})">Terjual</button>`} <button onclick="hapusHp(${hp.indexOf(x)})">Hapus</button></div>`).join('')
+ listHp.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge ${x.terjual?'habis':''}">${x.terjual?'Terjual':'Ready'}</span><br><small>IMEI ${x.imei} · Dari ${x.dari} · ${x.kondisi} · ${x.tanggal||''}</small><br>Modal ${rp(x.beli)} · Jual ${rp(x.terjual?x.hargaJual:x.rencanaJual)}${x.terjual?' · Untung <b>'+rp(x.hargaJual-x.beli)+'</b>':''}<br><br>${x.terjual?'':`<button onclick="jualHp(${hp.indexOf(x)})">Terjual</button>`} <button onclick="hapusHp(${hp.indexOf(x)})">Hapus</button></div>`).join('')
  :`<div class="empty"><h3>Belum ada HP second</h3></div>`;}
 function bukaPeng(){pTanggal.value=hariIni();dlgPeng.showModal()}
 function simpanPeng(){if(!pKet.value||!pNominal.value)return alert('Isi keterangan dan nominal');
@@ -158,13 +189,13 @@ function hapusJual(i){if(confirm('Hapus penjualan?')){jual.splice(i,1);render()}
 function simpanHp(){if(!hUnit.value||!hBeli.value)return alert('Isi tipe HP dan harga modal');
  hp.unshift({unit:hUnit.value,imei:hImei.value,dari:hDari.value,beli:+hBeli.value,rencanaJual:+hJual.value||0,kondisi:hKondisi.value,terjual:false,tanggal:hariIni()});
  dlgHp.close();renderHp();render();}
-function jualHp(i){let n=prompt('Terjual berapa?',hp[i].rencanaJual||'');if(n){hp[i].terjual=true;hp[i].hargaJual=+n;renderHp();render()}}
+function jualHp(i){let n=prompt('Terjual berapa?',hp[i].rencanaJual||'');if(n){hp[i].terjual=true;hp[i].hargaJual=+n;hp[i].tglJual=hariIni();renderHp();render()}}
 function hapusHp(i){if(confirm('Hapus?')){hp.splice(i,1);renderHp();render()}}
 function bukaServis(){let s=stok.map((x,i)=>[x,i]).filter(([x])=>(x.kategori||'Servis')=='Servis');
  pakaiStok.innerHTML='<option value="-1">Tidak pakai stok</option>'+s.map(([x,i])=>`<option value="${i}">${x.nama} (sisa ${x.jumlah})</option>`).join('');dlg.showModal();}
-function simpan(){let i=+pakaiStok.value,q=+qtyStok.value||1,info='';
- if(i>=0){if(stok[i].jumlah<q)return alert('Stok tidak cukup');stok[i].jumlah-=q;info=stok[i].nama+' x'+q;}
- data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,harga:harga.value,dp:dp.value||0,status:status.value,stokDipakai:info,tgl:hariIni(),tglSelesai:status.value=='Selesai'?hariIni():''});
+function simpan(){let i=+pakaiStok.value,q=+qtyStok.value||1,info='',modalStok=0;
+ if(i>=0){if(stok[i].jumlah<q)return alert('Stok tidak cukup');stok[i].jumlah-=q;info=stok[i].nama+' x'+q;modalStok=stok[i].modal*q;}
+ data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,harga:+harga.value,dp:+dp.value||0,status:status.value,stokDipakai:info,modalStok:modalStok,tgl:hariIni(),tglSelesai:status.value=='Selesai'?hariIni():''});
  dlg.close();render();}
 function simpanStok(){if(!sNama.value)return alert('Isi nama barang');
  stok.unshift({kategori:sKategori.value,nama:sNama.value,jumlah:+sJumlah.value||0,modal:+sModal.value||0,jual:+sJual.value||0});
@@ -175,7 +206,7 @@ function ubah(i){data[i].status=data[i].status=='Proses'?'Selesai':'Proses';if(d
 function hapus(i){if(confirm('Hapus?')){data.splice(i,1);render()}}
 window.ambilData=()=>{let o={};o.data=data;o.stok=stok;o.peng=peng;o.jual=jual;o.hp=hp;return o};
 window.setData=o=>{dariCloud=true;data=o.data||[];stok=o.stok||[];peng=o.peng||[];jual=o.jual||[];hp=o.hp||[];
- render();renderStok();renderPeng();renderGaransi();renderHp();dariCloud=false};
+ render();renderStok();renderPeng();renderGaransi();renderHp();renderBuku();dariCloud=false};
 render();
 </script>
 <script type="module">
