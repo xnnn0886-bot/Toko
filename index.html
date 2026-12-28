@@ -85,7 +85,7 @@ td:first-child,th:first-child{text-align:left}
 <input id="nama" placeholder="Nama konsumen"><input id="nohp" placeholder="No HP">
 <input id="unit" placeholder="Tipe HP"><input id="rusak" placeholder="Kerusakan">
 <input id="harga" type="number" placeholder="Harga servis"><input id="dp" type="number" placeholder="DP">
-<select id="status"><option>Proses</option><option>Selesai</option><option>Diambil</option><option>Cancel</option></select>
+<select id="stServis"><option>Proses</option><option>Selesai</option><option>Diambil</option><option>Cancel</option></select>
 <label>Pakai stok servis</label><select id="pakaiStok"></select>
 <input id="qtyStok" type="number" value="1">
 <button class="btn" style="width:100%" onclick="simpan()">Simpan Servis</button>
@@ -147,7 +147,7 @@ function render(){
  ringkas.textContent='Servis diambil '+rp(servis)+' · Aksesoris '+rp(acc)+' · Untung HP '+rp(untungHp)+' · Keluar '+rp(totalKeluar());
  tabs.innerHTML=['Semua','Proses','Selesai','Diambil','Cancel'].map(s=>`<button class="${filter==s?'on':''}" onclick="filter='${s}';render()">${s} ${s=='Semua'?data.length:data.filter(x=>x.status==s).length}</button>`).join('');
  let d=data.filter(x=>filter=='Semua'||x.status==filter);
- list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.stokDipakai?' · Stok: '+x.stokDipakai:''} · Masuk ${x.tgl||''}${x.tglDiambil?' · Diambil '+x.tglDiambil:''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> ${btnHapus('hapus('+data.indexOf(x)+')')}</div>`).join('')
+ list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status||'Proses'}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.stokDipakai?' · Stok: '+x.stokDipakai:''} · Masuk ${x.tgl||''}${x.tglDiambil?' · Diambil '+x.tglDiambil:''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> ${btnHapus('hapus('+data.indexOf(x)+')')}</div>`).join('')
  :`<div class="empty"><h3>Belum ada servis</h3><button class="btn" onclick="bukaServis()">+ Servis masuk</button></div>`;
  listJual.innerHTML=jual.length?'<h3 class="judul">Penjualan Aksesoris</h3>'+jual.map(x=>`<div class="item"><b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal} · Modal ${rp(x.modal)} · Jual ${rp(x.harga)}</small><br><b>${rp(x.qty*x.harga)}</b> ${btnHapus('hapusJual('+jual.indexOf(x)+')')}</div>`).join(''):'';
  simpanSemua();}
@@ -223,7 +223,7 @@ function bukaServis(){let s=stok.map((x,i)=>[x,i]).filter(([x])=>(x.kategori||'S
  pakaiStok.innerHTML='<option value="-1">Tidak pakai stok</option>'+s.map(([x,i])=>`<option value="${i}">${x.nama} (sisa ${x.jumlah})</option>`).join('');dlg.showModal();}
 function simpan(){let i=+pakaiStok.value,q=+qtyStok.value||1,info='',modalStok=0;
  if(i>=0){if(stok[i].jumlah<q)return alert('Stok tidak cukup');stok[i].jumlah-=q;info=stok[i].nama+' x'+q;modalStok=stok[i].modal*q;}
- data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,harga:+harga.value,dp:+dp.value||0,status:status.value,stokDipakai:info,modalStok:modalStok,tgl:hariIni(),tglSelesai:status.value=='Selesai'||status.value=='Diambil'?hariIni():'',tglDiambil:status.value=='Diambil'?hariIni():''});
+ data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,harga:+harga.value,dp:+dp.value||0,status:stServis.value,stokDipakai:info,modalStok:modalStok,tgl:hariIni(),tglSelesai:stServis.value=='Selesai'||stServis.value=='Diambil'?hariIni():'',tglDiambil:stServis.value=='Diambil'?hariIni():''});
  dlg.close();render();}
 function simpanStok(){if(!sNama.value)return alert('Isi nama barang');
  stok.unshift({kategori:sKategori.value,nama:sNama.value,jumlah:+sJumlah.value||0,modal:+sModal.value||0,jual:+sJual.value||0});
@@ -236,8 +236,9 @@ function ubah(i){let urut=['Proses','Selesai','Diambil'];
  if(data[i].status=='Diambil')data[i].tglDiambil=hariIni();
  render()}
 function hapus(i){if(owner&&confirm('Hapus?')){data.splice(i,1);render()}}
-window.ambilData=()=>{let o={};o.data=data;o.stok=stok;o.peng=peng;o.jual=jual;o.hp=hp;o.pin=pinOwner;return o};
+window.ambilData=()=>JSON.parse(JSON.stringify({data:data,stok:stok,peng:peng,jual:jual,hp:hp,pin:pinOwner}));
 window.setData=o=>{dariCloud=true;data=o.data||[];stok=o.stok||[];peng=o.peng||[];jual=o.jual||[];hp=o.hp||[];pinOwner=o.pin||'1234';
+ data.forEach(x=>{if(!x.status)x.status='Proses'});
  render();renderStok();renderPeng();renderGaransi();renderHp();renderBuku();dariCloud=false};
 render();
 </script>
@@ -248,11 +249,12 @@ import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/fireba
 const firebaseConfig={apiKey:"AIzaSyDP-UVZCsj0F9Sfej6WjfQqRJSxA62HXwE",authDomain:"mitra-cell-ef972.firebaseapp.com",projectId:"mitra-cell-ef972",storageBucket:"mitra-cell-ef972.firebasestorage.app",messagingSenderId:"179214248151",appId:"1:179214248151:web:d067783126562a8e56a892"};
 const appFb=initializeApp(firebaseConfig),auth=getAuth(appFb),db=getFirestore(appFb);
 const ref=doc(db,"toko","data");
-window.simpanCloud=function(){if(auth.currentUser)setDoc(ref,ambilData())};
+let siap=false;
+window.simpanCloud=function(){if(auth.currentUser&&siap)setDoc(ref,ambilData()).catch(e=>alert('Gagal sinkron: '+e.message))};
 window.masuk=async()=>{try{await signInWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(e){try{await createUserWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(y){alert(y.message)}}};
 onAuthStateChanged(auth,function(user){
  loginPage.style.display=user?'none':'grid';app.style.display=user?'block':'none';
- if(user)onSnapshot(ref,function(s){if(s.exists())setData(s.data());else simpanCloud()},function(e){alert(e.message)});
+ if(user)onSnapshot(ref,function(s){siap=true;if(s.exists())setData(s.data());else simpanCloud()},function(e){alert(e.message)});
 });
 </script>
 </body></html>
