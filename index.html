@@ -41,7 +41,14 @@ td:first-child,th:first-child{text-align:left}
 </div>
 <div id="halBuku" style="display:none">
 <h3 class="judul">📒 Pembukuan</h3>
-<input class="cari" id="bulanBuku" type="month" onchange="renderBuku()">
+<div class="item">
+<label>Dari tanggal</label><input id="dariTgl" type="date" onchange="renderBuku()">
+<label>Sampai tanggal</label><input id="sampaiTgl" type="date" onchange="renderBuku()">
+<div class="row" style="margin:0">
+<button class="btn2" onclick="presetBuku('hari')">Hari ini</button>
+<button class="btn2" onclick="presetBuku('bulan')">Bulan ini</button>
+<button class="btn2" onclick="presetBuku('semua')">Semua</button>
+</div></div>
 <div id="isiBuku"></div>
 </div>
 <div id="halStok" style="display:none">
@@ -128,13 +135,18 @@ function render(){
  :`<div class="empty"><h3>Belum ada servis</h3><button class="btn" onclick="bukaServis()">+ Servis masuk</button></div>`;
  listJual.innerHTML=jual.length?'<h3 class="judul">Penjualan Aksesoris</h3>'+jual.map(x=>`<div class="item"><b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal} · Modal ${rp(x.modal)} · Jual ${rp(x.harga)}</small><br><b>${rp(x.qty*x.harga)}</b> <button onclick="hapusJual(${jual.indexOf(x)})">Hapus</button></div>`).join(''):'';
  simpanSemua();}
+function presetBuku(j){
+ if(j=='hari'){dariTgl.value=hariIni();sampaiTgl.value=hariIni()}
+ if(j=='bulan'){dariTgl.value=hariIni().slice(0,8)+'01';sampaiTgl.value=hariIni()}
+ if(j=='semua'){dariTgl.value='2000-01-01';sampaiTgl.value=hariIni()}
+ renderBuku();}
 function renderBuku(){
- if(!bulanBuku.value)bulanBuku.value=hariIni().slice(0,7);
- let b=bulanBuku.value,diBulan=t=>(t||'').startsWith(b);
- let s=data.filter(x=>x.status=='Selesai'&&diBulan(x.tglSelesai||x.tgl));
- let a=jual.filter(x=>diBulan(x.tanggal));
- let h=hp.filter(x=>x.terjual&&diBulan(x.tglJual||x.tanggal));
- let p=peng.filter(x=>diBulan(x.tanggal));
+ if(!dariTgl.value){dariTgl.value=hariIni().slice(0,8)+'01';sampaiTgl.value=hariIni()}
+ let di=t=>t&&t>=dariTgl.value&&t<=sampaiTgl.value;
+ let s=data.filter(x=>x.status=='Selesai'&&di(x.tglSelesai||x.tgl));
+ let a=jual.filter(x=>di(x.tanggal));
+ let h=hp.filter(x=>x.terjual&&di(x.tglJual||x.tanggal));
+ let p=peng.filter(x=>di(x.tanggal));
  let baris=[
   ['🔧 Servis',s.reduce((t,x)=>t+(x.modalStok||0),0),s.reduce((t,x)=>t+ +x.harga,0)],
   ['🛒 Aksesoris',a.reduce((t,x)=>t+x.qty*(x.modal||0),0),a.reduce((t,x)=>t+x.qty*x.harga,0)],
@@ -147,7 +159,7 @@ function renderBuku(){
  <tr><td>💸 Pengeluaran</td><td>-</td><td>-</td><td style="color:#dc2626">-${rp(keluar)}</td></tr>
  <tr><td><b>Total bersih</b></td><td><b>${rp(modal)}</b></td><td><b>${rp(jualTotal)}</b></td><td><b style="color:#16a34a">${rp(untung)}</b></td></tr>
  </table></div>
- <h3 class="judul">Rincian bulan ${b}</h3>
+ <h3 class="judul">Rincian ${dariTgl.value} s/d ${sampaiTgl.value}</h3>
  ${s.map(x=>`<div class="item">🔧 <b>${x.unit}</b> ${x.nama}<br><small>${x.tglSelesai||x.tgl} · Modal ${rp(x.modalStok||0)} · Jual ${rp(x.harga)} · Untung ${rp(x.harga-(x.modalStok||0))}</small></div>`).join('')}
  ${a.map(x=>`<div class="item">🛒 <b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal} · Modal ${rp(x.qty*(x.modal||0))} · Jual ${rp(x.qty*x.harga)} · Untung ${rp(x.qty*(x.harga-(x.modal||0)))}</small></div>`).join('')}
  ${h.map(x=>`<div class="item">📱 <b>${x.unit}</b><br><small>${x.tglJual||x.tanggal} · Modal ${rp(x.beli)} · Jual ${rp(x.hargaJual)} · Untung ${rp(x.hargaJual-x.beli)}</small></div>`).join('')}
