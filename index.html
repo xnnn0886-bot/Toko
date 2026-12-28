@@ -67,7 +67,7 @@ render();
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithRedirect,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDP-UVZCsj0F9Sfej6WjfQqRJSxA62HXwE",
@@ -80,7 +80,7 @@ const firebaseConfig = {
 };
 
 const auth=getAuth(initializeApp(firebaseConfig));
-window.loginGoogle=()=>signInWithRedirect(auth,new GoogleAuthProvider()).catch(e=>alert("Login gagal: "+e.message));
+window.loginGoogle=async()=>{let e=prompt("Email");if(!e)return;let p=prompt("Password min 6");if(!p)return;try{await signInWithEmailAndPassword(auth,e,p)}catch(x){try{await createUserWithEmailAndPassword(auth,e,p)}catch(y){alert(y.message)}}};
 window.logout=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
   loginPage.style.display=user?'none':'grid';
