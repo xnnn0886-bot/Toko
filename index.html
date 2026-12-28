@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mitra cell</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,Arial}body{margin:0;background:#f6f7f6}
+#loginPage{display:grid;place-items:center;height:100vh;text-align:center;padding:20px}
+.gbtn{background:#fff;border:1px solid #ddd;padding:14px 24px;border-radius:14px;font-size:16px;font-weight:600}
+#app{display:none;padding-bottom:90px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px;background:#fff}
+.logo{display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px}
+.ico{background:#16a34a;color:#fff;width:38px;height:38px;border-radius:9px;display:grid;place-items:center}
+.avatar{background:#16a34a;color:#fff;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700}
+.card{background:#16a34a;color:#fff;margin:14px;border-radius:20px;padding:20px}.card h1{margin:4px 0 14px;font-size:34px}
+.tabs{display:flex;gap:6px;margin:0 14px;background:#eef1ee;padding:5px;border-radius:14px}
+.tabs button{flex:1;border:0;background:transparent;padding:10px 2px;border-radius:10px}.tabs .on{background:#fff;font-weight:700}
+.empty,.item{background:#fff;margin:16px 14px;border-radius:20px;padding:30px 20px;text-align:center}
+.item{text-align:left;padding:16px}.btn{background:#16a34a;color:#fff;border:0;padding:14px 22px;border-radius:14px;font-size:16px;font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px 4px 16px;text-align:center;font-size:12px}
+.plus{background:#16a34a;color:#fff;width:58px;height:58px;border-radius:50%;font-size:34px;margin-top:-28px;border:5px solid #f6f7f6}
+dialog{border:0;border-radius:20px;width:92%;max-width:420px}input,select{width:100%;padding:13px;margin:6px 0 12px;border:1px solid #ddd;border-radius:12px}
+.badge{background:#dcfce7;color:#166534;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700}
+</style></head><body>
+
+<div id="loginPage"><div>
+<div class="ico" style="width:64px;height:64px;font-size:30px;margin:auto">▣</div>
+<h2>Mitra cell</h2><p style="color:#666">Masuk untuk kelola servis toko kamu</p>
+<button class="gbtn" onclick="loginGoogle()"><b style="color:#4285F4">G</b> &nbsp;Masuk dengan Google</button>
+</div></div>
+
+<div id="app">
+<header><div class="logo"><div class="ico">▣</div>Mitra cell</div>
+<div style="display:flex;gap:10px;align-items:center"><button onclick="logout()" style="border:0;background:#fee2e2;color:#b91c1c;padding:8px 12px;border-radius:10px">Keluar</button><div class="avatar" id="avatar">M</div></div></header>
+<div class="card">Bersih periode ini<h1 id="bersih">Rp0</h1><span id="ringkas">Omset 0 · Pengeluaran 0</span></div>
+<div class="tabs" id="tabs"></div><div id="list"></div>
+<nav><div><b style="color:#16a34a">▣<br>Servis</b></div><div onclick="alert('Total servis: '+data.length)">▥<br>Laporan</div>
+<button class="plus" onclick="dlg.showModal()">+</button>
+<div onclick="operasional()">$<br>Operasional</div><div onclick="alert('Garansi 7 hari')">🛡<br>Garansi</div></nav>
+</div>
+
+<dialog id="dlg"><h3>+ Servis masuk</h3>
+<input id="nama" placeholder="Nama konsumen"><input id="nohp" placeholder="No HP">
+<input id="unit" placeholder="Tipe HP, contoh Vivo Y21"><input id="rusak" placeholder="Kerusakan">
+<input id="harga" type="number" placeholder="Harga servis"><input id="dp" type="number" placeholder="DP">
+<select id="status"><option>Proses</option><option>Selesai</option><option>Cancel</option></select>
+<button class="btn" style="width:100%" onclick="simpan()">Simpan Servis</button>
+<button onclick="dlg.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
+
+<script>
+let data=JSON.parse(localStorage.mitracell||'[]'),filter='Semua',keluar=+localStorage.keluar||0;
+const rp=n=>'Rp'+(+n||0).toLocaleString('id-ID');
+function render(){
+ let omset=data.filter(x=>x.status=='Selesai').reduce((a,x)=>a+ +x.harga,0);
+ bersih.textContent=rp(omset-keluar);ringkas.textContent=`Omset ${rp(omset)} · Pengeluaran ${rp(keluar)}`;
+ tabs.innerHTML=['Semua','Proses','Selesai','Cancel'].map(s=>`<button class="${filter==s?'on':''}" onclick="filter='${s}';render()">${s} ${s=='Semua'?data.length:data.filter(x=>x.status==s).length}</button>`).join('');
+ let d=data.filter(x=>filter=='Semua'||x.status==filter);
+ list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> <button onclick="hapus(${data.indexOf(x)})">Hapus</button></div>`).join('')
+ :`<div class="empty"><h3>Belum ada servis di periode ini</h3><p style="color:#666">Catat setiap unit yang masuk, keuangan langsung terhitung.</p><button class="btn" onclick="dlg.showModal()">+ Servis masuk</button></div>`;
+ localStorage.mitracell=JSON.stringify(data);localStorage.keluar=keluar;
+}
+function simpan(){data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,harga:harga.value,dp:dp.value||0,status:status.value});dlg.close();render()}
+function ubah(i){data[i].status=data[i].status=='Proses'?'Selesai':'Proses';render()}
+function hapus(i){if(confirm('Hapus?')){data.splice(i,1);render()}}
+function operasional(){let n=prompt('Pengeluaran berapa?');if(n){keluar+=+n;render()}}
+render();
+</script>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDP-UVZCsj0F9Sfej6WjfQqRJSxA62HXwE",
+  authDomain: "mitra-cell-ef972.firebaseapp.com",
+  projectId: "mitra-cell-ef972",
+  storageBucket: "mitra-cell-ef972.firebasestorage.app",
+  messagingSenderId: "179214248151",
+  appId: "1:179214248151:web:d067783126562a8e56a892",
+  measurementId: "G-TS4R1QVJVZ"
+};
+
+const auth=getAuth(initializeApp(firebaseConfig));
+window.loginGoogle=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>alert("Login gagal: "+e.message));
+window.logout=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{
+  loginPage.style.display=user?'none':'grid';
+  app.style.display=user?'block':'none';
+  if(user) avatar.textContent=user.displayName[0];
+});
+</script>
+</body></html>
