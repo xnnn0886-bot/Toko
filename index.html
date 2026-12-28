@@ -160,7 +160,8 @@ const PIN={owner:'584643',mitra:'1986',gombess:'220683'};
 const TOKO={mitra:{nama:'Mitra Cell',bagi:[['Investor',50],['Pengelola 1',25],['Pengelola 2',25]]},
 gombess:{nama:'Gombess Cell',bagi:[['Pemilik',50],['Teknisi',50]]}};
 let aktif='mitra',owner=false,dariCloud=false,sudahPin=false;
-let semua={mitra:{data:[],[STRIPPED]
+function kosong(){let o={};o.data=[];o.stok=[];o.peng=[];o.jual=[];o.hp=[];return o}
+let semua={mitra:kosong(),gombess:kosong()};
 let data,stok,peng,jual,hp,filter='Semua',stPilih='Masuk',bayarPilih='Belum bayar',rekapText='';
 function muatToko(){let t=semua[aktif];data=t.data;stok=t.stok;peng=t.peng;jual=t.jual;hp=t.hp}
 muatToko();
@@ -174,8 +175,8 @@ function masukPin(){let p=pinLogin.value.trim();
  else if(p==PIN.gombess){owner=false;aktif='gombess'}
  else{alert('PIN salah');pinLogin.value='';return}
  sudahPin=true;pinLogin.value='';muatToko();labelMode();
- if(window.masuk){masuk();setTimeout(()=>window.cekMasuk&&cekMasuk(),800)}
- else alert('Tunggu sebentar, aplikasi lagi dimuat')}
+ loginPage.style.display='none';app.style.display='block';render();
+ if(window.masuk)masuk()}
 function keluar(){owner=false;sudahPin=false;aktif='mitra';muatToko();
  loginPage.style.display='grid';app.style.display='none';halaman('servis')}
 function labelMode(){btnMode.textContent=(owner?'👑 Owner':'🔒 Admin '+(aktif=='mitra'?'Mitra':'Gombess'))+' · Keluar';
@@ -310,8 +311,7 @@ function ubah(i){let urut=['Masuk','Dikerjakan','Selesai','Diambil'];
  render()}
 function hapus(i){if(owner&&confirm('Hapus?')){data.splice(i,1);render()}}
 window.ambilData=t=>JSON.parse(JSON.stringify(semua[t]));
-window.setData=(t,o)=>{dariCloud=true;
- semua[t]={data:o.data||[],[STRIPPED]
+window.setData=(t,o)=>{dariCloud=true;semua[t]=Object.assign(kosong(),o);
  if(t==aktif){muatToko();render();renderStok();renderPeng();renderGaransi();renderHp()}
  dariCloud=false};
 labelMode();render();
@@ -325,9 +325,7 @@ const appFb=initializeApp(firebaseConfig),auth=getAuth(appFb),db=getFirestore(ap
 let siap={};
 window.simpanCloud=function(t){if(auth.currentUser&&siap[t])setDoc(doc(db,"toko",t),ambilData(t)).catch(e=>alert('Gagal sinkron: '+e.message))};
 window.masuk=async()=>{try{await signInWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(e){try{await createUserWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(y){alert(y.message)}}};
-window.cekMasuk=function(){if(auth.currentUser&&sudahPin){loginPage.style.display='none';app.style.display='block';labelMode();render()}};
 onAuthStateChanged(auth,function(user){
- if(user&&sudahPin){loginPage.style.display='none';app.style.display='block';labelMode();render()}
  if(user)['mitra','gombess'].forEach(t=>{
   onSnapshot(doc(db,"toko",t),function(s){siap[t]=true;
    if(s.exists())setData(t,s.data());else simpanCloud(t)},
