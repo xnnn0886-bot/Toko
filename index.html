@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mitra cell</title>
+<title>Mitra Cell & Gombess Cell</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,Arial}body{margin:0;background:#f6f7f6}
 #loginPage{display:grid;place-items:center;height:100vh;text-align:center;padding:20px}
-.gbtn{background:#16a34a;color:#fff;border:0;padding:16px 34px;border-radius:14px;font-size:17px;font-weight:700}
+.gbtn{background:#16a34a;color:#fff;border:0;padding:16px 34px;border-radius:14px;font-size:17px;font-weight:700;width:100%}
+#pinLogin{font-size:28px;text-align:center;letter-spacing:8px;padding:16px}
 #app{display:none;padding-bottom:90px}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px;background:#fff}
 .logo{display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px}
@@ -16,8 +17,8 @@ header{display:flex;justify-content:space-between;align-items:center;padding:14p
 .empty,.item{background:#fff;margin:16px 14px;border-radius:20px;padding:30px 20px;text-align:center}
 .item{text-align:left;padding:16px}.btn{background:#16a34a;color:#fff;border:0;padding:14px 22px;border-radius:14px;font-size:16px;font-weight:700}
 .btn2{background:#fff;color:#16a34a;border:2px solid #16a34a;padding:12px;border-radius:14px;font-weight:700;flex:1}
-#btnMode,#btnPin{background:#eef1ee;border:0;padding:10px 14px;border-radius:99px;font-weight:700}
-#btnPin{display:none}
+#btnMode{background:#eef1ee;border:0;padding:10px 14px;border-radius:99px;font-weight:700}
+#pilihToko{border:0;background:#dcfce7;color:#166534;font-weight:800;font-size:16px;padding:8px;border-radius:10px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px 4px 16px;text-align:center;font-size:12px}
 .plus{background:#16a34a;color:#fff;width:58px;height:58px;border-radius:50%;font-size:34px;margin-top:-28px;border:5px solid #f6f7f6}
 dialog{border:0;border-radius:20px;width:94%;max-width:440px;max-height:92vh;overflow-y:auto}
@@ -34,19 +35,25 @@ td:first-child,th:first-child{text-align:left}
 label{font-size:14px;color:#333}
 .untung{color:#16a34a;font-weight:800;font-size:20px}
 </style></head><body>
-<div id="loginPage"><div>
+<div id="loginPage"><div style="width:100%;max-width:340px">
 <div class="ico" style="width:64px;height:64px;font-size:30px;margin:auto">▣</div>
-<h2>Mitra cell</h2><p style="color:#666">Kelola servis toko kamu</p>
-<button class="gbtn" onclick="masuk()">Masuk</button>
+<h2>Mitra Cell & Gombess Cell</h2><p style="color:#666">Masukkan PIN kamu</p>
+<input id="pinLogin" type="password" inputmode="numeric" placeholder="••••••"
+ onkeydown="if(event.key=='Enter')masukPin()">
+<button class="gbtn" onclick="masukPin()">Masuk</button>
 </div></div>
 <div id="app">
-<header><div class="logo"><div class="ico">▣</div>Mitra cell</div>
-<div><button id="btnPin" onclick="gantiPin()">Ganti PIN</button>
-<button id="btnMode" onclick="modeOwner()">🔒 Admin</button></div></header>
+<header><div class="logo"><div class="ico">▣</div>
+<select id="pilihToko" onchange="gantiToko(this.value)" disabled>
+<option value="mitra">Mitra Cell</option>
+<option value="gombess">Gombess Cell</option>
+</select></div>
+<button id="btnMode" onclick="keluar()">Keluar</button>
+</header>
 <div id="halServis">
 <div class="card">Bersih periode ini<h1 id="bersih">Rp0</h1><span id="ringkas"></span></div>
 <div class="row"><button class="btn2" onclick="bukaJual()">🛒 Jual Aksesoris</button><button class="btn2" onclick="halaman('hp')">📱 HP Second</button></div>
-<div class="row"><button class="btn2" onclick="halaman('buku')">📒 Pembukuan</button></div>
+<div class="row"><button class="btn2" onclick="halaman('buku')">📒 Pembukuan & Bagi Hasil</button></div>
 <div class="tabs" id="tabs"></div><div id="list"></div><div id="listJual"></div>
 </div>
 <div id="halBuku" style="display:none">
@@ -58,6 +65,10 @@ label{font-size:14px;color:#333}
 <button class="btn2" onclick="presetBuku('hari')">Hari ini</button>
 <button class="btn2" onclick="presetBuku('bulan')">Bulan ini</button>
 <button class="btn2" onclick="presetBuku('semua')">Semua</button>
+</div>
+<div class="row" style="margin:10px 0 0">
+<button class="btn2" onclick="salinRekap()">📋 Salin Rekap</button>
+<button class="btn2" onclick="kirimWA()">💬 Kirim via WA</button>
 </div></div>
 <div id="isiBuku"></div>
 </div>
@@ -97,8 +108,7 @@ label{font-size:14px;color:#333}
 <div><label>No. WA</label><input id="nohp" placeholder="08xxxx"></div>
 </div>
 <label>Biaya</label><input id="harga" type="number" placeholder="Rp 0" oninput="hitungUntung()">
-<label>Status</label>
-<div class="chips" id="chipStatus"></div>
+<label>Status</label><div class="chips" id="chipStatus"></div>
 <label>Pakai stok servis</label><select id="pakaiStok" onchange="hitungUntung()"></select>
 <label>Jumlah stok</label><input id="qtyStok" type="number" value="1" oninput="hitungUntung()">
 <h4>Detail lainnya</h4>
@@ -108,8 +118,7 @@ label{font-size:14px;color:#333}
 <div><label>Modal part</label><input id="modalPart" type="number" placeholder="Rp 0" oninput="hitungUntung()"></div>
 <div><label>DP (uang muka)</label><input id="dp" type="number" placeholder="Rp 0"></div>
 </div>
-<label>Metode bayar</label>
-<div class="chips" id="chipBayar"></div>
+<label>Metode bayar</label><div class="chips" id="chipBayar"></div>
 <div class="grid2">
 <div><label>Garansi</label><select id="garansiHari">
 <option value="0" selected>Tanpa</option><option value="3">3 hari</option>
@@ -147,51 +156,55 @@ label{font-size:14px;color:#333}
 <button class="btn" style="width:100%" onclick="simpanHp()">Simpan HP Second</button>
 <button onclick="dlgHp.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
 <script>
-let data=JSON.parse(localStorage.mitracell||'[]'),stok=JSON.parse(localStorage.stok||'[]'),peng=JSON.parse(localStorage.peng||'[]');
-let jual=JSON.parse(localStorage.jual||'[]'),hp=JSON.parse(localStorage.hp||'[]');
-let filter='Semua',dariCloud=false,owner=false,pinOwner='1234';
-let stPilih='Masuk',bayarPilih='Belum bayar';
+const PIN={owner:'584643',mitra:'1986',gombess:'220683'};
+const TOKO={mitra:{nama:'Mitra Cell',bagi:[['Investor',50],['Pengelola 1',25],['Pengelola 2',25]]},
+gombess:{nama:'Gombess Cell',bagi:[['Pemilik',50],['Teknisi',50]]}};
+let aktif='mitra',owner=false,dariCloud=false,sudahPin=false;
+let semua={mitra:{data:[],[STRIPPED]
+let data,stok,peng,jual,hp,filter='Semua',stPilih='Masuk',bayarPilih='Belum bayar',rekapText='';
+function muatToko(){let t=semua[aktif];data=t.data;stok=t.stok;peng=t.peng;jual=t.jual;hp=t.hp}
+muatToko();
 const rp=n=>'Rp'+(+n||0).toLocaleString('id-ID'),hariIni=()=>new Date().toISOString().slice(0,10);
 const totalKeluar=()=>peng.reduce((a,x)=>a+ +x.nominal,0);
 const btnHapus=fn=>owner?`<button onclick="${fn}">Hapus</button>`:'';
 const modalServis=x=>(x.modalStok||0)+(x.modalPart||0);
+function masukPin(){let p=pinLogin.value.trim();
+ if(p==PIN.owner){owner=true;aktif='mitra'}
+ else if(p==PIN.mitra){owner=false;aktif='mitra'}
+ else if(p==PIN.gombess){owner=false;aktif='gombess'}
+ else{alert('PIN salah');pinLogin.value='';return}
+ sudahPin=true;pinLogin.value='';muatToko();labelMode();
+ if(window.masuk)masuk();else alert('Tunggu sebentar, aplikasi lagi dimuat')}
+function keluar(){owner=false;sudahPin=false;aktif='mitra';muatToko();
+ loginPage.style.display='grid';app.style.display='none';halaman('servis')}
+function labelMode(){btnMode.textContent=(owner?'👑 Owner':'🔒 Admin '+(aktif=='mitra'?'Mitra':'Gombess'))+' · Keluar';
+ pilihToko.disabled=!owner;pilihToko.value=aktif}
+function gantiToko(v){if(!owner){pilihToko.value=aktif;return}
+ aktif=v;muatToko();labelMode();halaman('servis');render();renderStok();renderPeng();renderHp();renderGaransi()}
 function buatChips(){
  chipStatus.innerHTML=['Masuk','Dikerjakan','Selesai','Diambil','Cancel'].map(s=>
  `<button class="${stPilih==s?'on':''}" onclick="stPilih='${s}';buatChips()">${s}</button>`).join('');
  chipBayar.innerHTML=['Cash','QRIS','Transfer','Belum bayar'].map(s=>
  `<button class="${bayarPilih==s?'on':''}" onclick="bayarPilih='${s}';buatChips()">${s}</button>`).join('');}
-function hitungUntung(){
- let i=+pakaiStok.value,ms=i>=0?stok[i].modal*(+qtyStok.value||1):0;
- txtUntung.textContent=rp((+harga.value||0)-ms-(+modalPart.value||0));}
-function modeOwner(){
- if(owner){owner=false;btnMode.textContent='🔒 Admin';btnPin.style.display='none';alert('Balik ke mode Admin')}
- else{let p=prompt('Masukkan PIN Owner');
-  if(p==pinOwner){owner=true;btnMode.textContent='👑 Owner';btnPin.style.display='inline-block';alert('Mode Owner aktif, bisa hapus')}
-  else if(p)alert('PIN salah')}
- render();renderStok();renderPeng();renderHp();}
-function gantiPin(){
- let baru=prompt('PIN baru (minimal 4 angka)');
- if(!baru)return;
- if(baru.length<4)return alert('PIN minimal 4 angka');
- if(prompt('Ulangi PIN baru')!=baru)return alert('PIN tidak sama');
- pinOwner=baru;simpanSemua();alert('PIN berhasil diganti');}
+function hitungUntung(){let i=+pakaiStok.value,ms=i>=0?stok[i].modal*(+qtyStok.value||1):0;
+ txtUntung.textContent=owner?rp((+harga.value||0)-ms-(+modalPart.value||0)):'Rp •••';}
 function halaman(h){['Servis','Stok','Peng','Garansi','Hp','Buku'].forEach(x=>document.getElementById('hal'+x).style.display='none');
  document.getElementById('hal'+h[0].toUpperCase()+h.slice(1)).style.display='block';
  if(h=='stok')renderStok();if(h=='peng')renderPeng();if(h=='garansi')renderGaransi();if(h=='hp')renderHp();if(h=='buku')renderBuku();}
-function simpanSemua(){localStorage.mitracell=JSON.stringify(data);localStorage.stok=JSON.stringify(stok);
- localStorage.peng=JSON.stringify(peng);localStorage.jual=JSON.stringify(jual);localStorage.hp=JSON.stringify(hp);
- if(!dariCloud&&window.simpanCloud)simpanCloud();}
+function simpanSemua(){if(!dariCloud&&window.simpanCloud)simpanCloud(aktif)}
 function render(){
  let servis=data.filter(x=>x.status=='Diambil').reduce((a,x)=>a+ +x.harga,0);
  let acc=jual.reduce((a,x)=>a+x.qty*x.harga,0);
  let untungHp=hp.filter(x=>x.terjual).reduce((a,x)=>a+(x.hargaJual-x.beli),0);
- bersih.textContent=rp(servis+acc+untungHp-totalKeluar());
- ringkas.textContent='Servis diambil '+rp(servis)+' · Aksesoris '+rp(acc)+' · Untung HP '+rp(untungHp)+' · Keluar '+rp(totalKeluar());
- tabs.innerHTML=['Semua','Masuk','Dikerjakan','Selesai','Diambil','Cancel'].map(s=>`<button class="${filter==s?'on':''}" onclick="filter='${s}';render()">${s} ${s=='Semua'?data.length:data.filter(x=>x.status==s||(s=='Masuk'&&x.status=='Proses')).length}</button>`).join('');
- let d=data.filter(x=>filter=='Semua'||x.status==filter||(filter=='Masuk'&&x.status=='Proses'));
- list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status||'Masuk'}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.kelengkapan?' · '+x.kelengkapan:''}${x.teknisi?' · Teknisi: '+x.teknisi:''}${x.stokDipakai?' · Stok: '+x.stokDipakai:''} · Masuk ${x.tgl||''}${x.tglDiambil?' · Diambil '+x.tglDiambil:''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)} · ${x.metodeBayar||''} · Untung ${rp(x.harga-modalServis(x))}${x.keterangan?'<br><small>'+x.keterangan+'</small>':''}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> ${btnHapus('hapus('+data.indexOf(x)+')')}</div>`).join('')
- :`<div class="empty"><h3>Belum ada servis</h3><button class="btn" onclick="bukaServis()">+ Servis masuk</button></div>`;
- listJual.innerHTML=jual.length?'<h3 class="judul">Penjualan Aksesoris</h3>'+jual.map(x=>`<div class="item"><b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal} · Modal ${rp(x.modal)} · Jual ${rp(x.harga)}</small><br><b>${rp(x.qty*x.harga)}</b> ${btnHapus('hapusJual('+jual.indexOf(x)+')')}</div>`).join(''):'';
+ let modal=data.filter(x=>x.status=='Diambil').reduce((a,x)=>a+modalServis(x),0)
+  +jual.reduce((a,x)=>a+x.qty*(x.modal||0),0);
+ bersih.textContent=owner?rp(servis+acc+untungHp-modal-totalKeluar()):'Rp •••';
+ ringkas.textContent=owner?TOKO[aktif].nama+' · Servis '+rp(servis)+' · Aksesoris '+rp(acc)+' · Untung HP '+rp(untungHp)+' · Modal '+rp(modal)+' · Keluar '+rp(totalKeluar()):TOKO[aktif].nama;
+ tabs.innerHTML=['Semua','Masuk','Dikerjakan','Selesai','Diambil','Cancel'].map(s=>`<button class="${filter==s?'on':''}" onclick="filter='${s}';render()">${s} ${s=='Semua'?data.length:data.filter(x=>x.status==s).length}</button>`).join('');
+ let d=data.filter(x=>filter=='Semua'||x.status==filter);
+ list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status||'Masuk'}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.kelengkapan?' · '+x.kelengkapan:''}${x.teknisi?' · Teknisi: '+x.teknisi:''}${x.stokDipakai?' · Stok: '+x.stokDipakai:''} · Masuk ${x.tgl||''}${x.tglDiambil?' · Diambil '+x.tglDiambil:''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)} · ${x.metodeBayar||''}${owner?' · Untung '+rp(x.harga-modalServis(x)):''}${x.keterangan?'<br><small>'+x.keterangan+'</small>':''}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> ${btnHapus('hapus('+data.indexOf(x)+')')}</div>`).join('')
+ :`<div class="empty"><h3>Belum ada servis di ${TOKO[aktif].nama}</h3><button class="btn" onclick="bukaServis()">+ Servis masuk</button></div>`;
+ listJual.innerHTML=jual.length?'<h3 class="judul">Penjualan Aksesoris</h3>'+jual.map(x=>`<div class="item"><b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal}${owner?' · Modal '+rp(x.modal):''} · Jual ${rp(x.harga)}</small><br><b>${rp(x.qty*x.harga)}</b> ${btnHapus('hapusJual('+jual.indexOf(x)+')')}</div>`).join(''):'';
  simpanSemua();}
 function presetBuku(j){
  if(j=='hari'){dariTgl.value=hariIni();sampaiTgl.value=hariIni()}
@@ -199,6 +212,7 @@ function presetBuku(j){
  if(j=='semua'){dariTgl.value='2000-01-01';sampaiTgl.value=hariIni()}
  renderBuku();}
 function renderBuku(){
+ if(!owner){isiBuku.innerHTML='<div class="empty"><h3>Pembukuan hanya untuk Owner</h3></div>';rekapText='';return}
  if(!dariTgl.value){dariTgl.value=hariIni().slice(0,8)+'01';sampaiTgl.value=hariIni()}
  let di=t=>t&&t>=dariTgl.value&&t<=sampaiTgl.value;
  let s=data.filter(x=>x.status=='Diambil'&&di(x.tglDiambil||x.tglSelesai||x.tgl));
@@ -211,26 +225,36 @@ function renderBuku(){
   ['📱 HP Second',h.reduce((t,x)=>t+x.beli,0),h.reduce((t,x)=>t+x.hargaJual,0)]];
  let modal=baris.reduce((t,x)=>t+x[1],0),jualTotal=baris.reduce((t,x)=>t+x[2],0);
  let keluar=p.reduce((t,x)=>t+ +x.nominal,0),untung=jualTotal-modal-keluar;
- isiBuku.innerHTML=`<div class="item"><table>
+ let bagi=TOKO[aktif].bagi.map(([n,pc])=>[n,pc,untung*pc/100]);
+ rekapText='*REKAP '+TOKO[aktif].nama.toUpperCase()+'*\nPeriode: '+dariTgl.value+' s/d '+sampaiTgl.value
+  +'\n\n'+baris.map(x=>x[0]+'\n  Omset: '+rp(x[2])+'\n  Modal: '+rp(x[1])+'\n  Untung: '+rp(x[2]-x[1])).join('\n')
+  +'\n💸 Pengeluaran: '+rp(keluar)
+  +'\n\n*UNTUNG BERSIH: '+rp(untung)+'*'
+  +'\n\n*BAGI HASIL*\n'+bagi.map(x=>x[0]+' ('+x[1]+'%): '+rp(Math.round(x[2]))).join('\n');
+ isiBuku.innerHTML=`<div class="item"><b>${TOKO[aktif].nama}</b><table>
  <tr><th>Kategori</th><th>Modal</th><th>Penjualan</th><th>Untung</th></tr>
  ${baris.map(x=>`<tr><td>${x[0]}</td><td>${rp(x[1])}</td><td>${rp(x[2])}</td><td><b>${rp(x[2]-x[1])}</b></td></tr>`).join('')}
  <tr><td>💸 Pengeluaran</td><td>-</td><td>-</td><td style="color:#dc2626">-${rp(keluar)}</td></tr>
- <tr><td><b>Total bersih</b></td><td><b>${rp(modal)}</b></td><td><b>${rp(jualTotal)}</b></td><td><b style="color:#16a34a">${rp(untung)}</b></td></tr>
+ <tr><td><b>Untung bersih</b></td><td><b>${rp(modal)}</b></td><td><b>${rp(jualTotal)}</b></td><td><b style="color:#16a34a">${rp(untung)}</b></td></tr>
+ </table></div>
+ <div class="item"><b>🤝 Bagi Hasil</b><table>
+ ${bagi.map(x=>`<tr><td>${x[0]} (${x[1]}%)</td><td><b>${rp(Math.round(x[2]))}</b></td></tr>`).join('')}
  </table></div>
  <h3 class="judul">Rincian ${dariTgl.value} s/d ${sampaiTgl.value}</h3>
  ${s.map(x=>`<div class="item">🔧 <b>${x.unit}</b> ${x.nama}<br><small>Diambil ${x.tglDiambil||x.tgl} · Modal ${rp(modalServis(x))} · Jual ${rp(x.harga)} · Untung ${rp(x.harga-modalServis(x))}</small></div>`).join('')}
  ${a.map(x=>`<div class="item">🛒 <b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal} · Modal ${rp(x.qty*(x.modal||0))} · Jual ${rp(x.qty*x.harga)} · Untung ${rp(x.qty*(x.harga-(x.modal||0)))}</small></div>`).join('')}
  ${h.map(x=>`<div class="item">📱 <b>${x.unit}</b><br><small>${x.tglJual||x.tanggal} · Modal ${rp(x.beli)} · Jual ${rp(x.hargaJual)} · Untung ${rp(x.hargaJual-x.beli)}</small></div>`).join('')}
- ${p.map(x=>`<div class="item">💸 <b>${x.ket}</b><br><small>${x.tanggal}</small> <b style="color:#dc2626">-${rp(x.nominal)}</b></div>`).join('')}`;
-}
-function kartuStok(x){return `<div class="item"><b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>Modal ${rp(x.modal)} · Jual ${rp(x.jual)}<br><small>Total modal ${rp(x.modal*x.jumlah)}</small><br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> ${btnHapus('hapusStok('+stok.indexOf(x)+')')}</div>`}
+ ${p.map(x=>`<div class="item">💸 <b>${x.ket}</b><br><small>${x.tanggal}</small> <b style="color:#dc2626">-${rp(x.nominal)}</b></div>`).join('')}`;}
+function salinRekap(){if(!owner)return alert('Hanya Owner');renderBuku();navigator.clipboard.writeText(rekapText).then(()=>alert('Rekap tersalin, tinggal paste ke WA'))}
+function kirimWA(){if(!owner)return alert('Hanya Owner');renderBuku();window.open('https://wa.me/?text='+encodeURIComponent(rekapText))}
+function kartuStok(x){return `<div class="item"><b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>${owner?'Modal '+rp(x.modal)+' · ':''}Jual ${rp(x.jual)}${owner?'<br><small>Total modal '+rp(x.modal*x.jumlah)+'</small>':''}<br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> ${btnHapus('hapusStok('+stok.indexOf(x)+')')}</div>`}
 function renderStok(){let q=(cariStok.value||'').toLowerCase();
  let s=stok.filter(x=>(x.kategori||'Servis')=='Servis'&&x.nama.toLowerCase().includes(q));
  let a=stok.filter(x=>x.kategori=='Aksesoris'&&x.nama.toLowerCase().includes(q));
  let h=hp.filter(x=>!x.terjual&&(x.unit+' '+x.imei).toLowerCase().includes(q));
  listStok.innerHTML='<h3 class="judul">🔧 Stok Servis</h3>'+(s.length?s.map(kartuStok).join(''):'<div class="empty">Kosong</div>')
  +'<h3 class="judul">🛒 Stok Aksesoris</h3>'+(a.length?a.map(kartuStok).join(''):'<div class="empty">Kosong</div>')
- +'<h3 class="judul">📱 HP Second Ready</h3>'+(h.length?h.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">Ready</span><br><small>IMEI ${x.imei}</small><br>Modal ${rp(x.beli)} · Jual ${rp(x.rencanaJual)}</div>`).join(''):'<div class="empty">Kosong</div>');}
+ +'<h3 class="judul">📱 HP Second Ready</h3>'+(h.length?h.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">Ready</span><br><small>IMEI ${x.imei}</small><br>${owner?'Modal '+rp(x.beli)+' · ':''}Jual ${rp(x.rencanaJual)}</div>`).join(''):'<div class="empty">Kosong</div>');}
 function renderPeng(){totalPeng.textContent=rp(totalKeluar());
  listPeng.innerHTML=peng.length?peng.map(x=>`<div class="item"><b>${x.ket}</b><br><small>${x.tanggal}</small><br><b style="color:#dc2626">-${rp(x.nominal)}</b><br><br>${btnHapus('hapusPeng('+peng.indexOf(x)+')')}</div>`).join(''):`<div class="empty"><h3>Belum ada pengeluaran</h3></div>`;}
 function renderGaransi(){let q=(cariGaransi.value||'').toLowerCase();
@@ -241,7 +265,7 @@ function renderGaransi(){let q=(cariGaransi.value||'').toLowerCase();
  :`<div class="empty"><h3>Belum ada garansi</h3></div>`;}
 function renderHp(){let q=(cariHp.value||'').toLowerCase();
  let d=hp.filter(x=>(x.unit+' '+x.imei).toLowerCase().includes(q));
- listHp.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge ${x.terjual?'habis':''}">${x.terjual?'Terjual':'Ready'}</span><br><small>IMEI ${x.imei} · Dari ${x.dari} · ${x.kondisi} · ${x.tanggal||''}</small><br>Modal ${rp(x.beli)} · Jual ${rp(x.terjual?x.hargaJual:x.rencanaJual)}${x.terjual?' · Untung <b>'+rp(x.hargaJual-x.beli)+'</b>':''}<br><br>${x.terjual?'':`<button onclick="jualHp(${hp.indexOf(x)})">Terjual</button>`} ${btnHapus('hapusHp('+hp.indexOf(x)+')')}</div>`).join('')
+ listHp.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge ${x.terjual?'habis':''}">${x.terjual?'Terjual':'Ready'}</span><br><small>IMEI ${x.imei} · Dari ${x.dari} · ${x.kondisi} · ${x.tanggal||''}</small><br>${owner?'Modal '+rp(x.beli)+' · ':''}Jual ${rp(x.terjual?x.hargaJual:x.rencanaJual)}${x.terjual&&owner?' · Untung <b>'+rp(x.hargaJual-x.beli)+'</b>':''}<br><br>${x.terjual?'':`<button onclick="jualHp(${hp.indexOf(x)})">Terjual</button>`} ${btnHapus('hapusHp('+hp.indexOf(x)+')')}</div>`).join('')
  :`<div class="empty"><h3>Belum ada HP second</h3></div>`;}
 function bukaPeng(){pTanggal.value=hariIni();dlgPeng.showModal()}
 function simpanPeng(){if(!pKet.value||!pNominal.value)return alert('Isi keterangan dan nominal');
@@ -269,8 +293,8 @@ function simpan(){let i=+pakaiStok.value,q=+qtyStok.value||1,info='',modalStok=0
  data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,kelengkapan:kelengkapan.value,
  harga:+harga.value||0,dp:+dp.value||0,status:stPilih,stokDipakai:info,modalStok:modalStok,
  teknisi:teknisi.value,modalPart:+modalPart.value||0,metodeBayar:bayarPilih,garansiHari:+garansiHari.value,
- keterangan:keterangan.value,
- tgl:tglServis.value||hariIni(),tglSelesai:stPilih=='Selesai'||stPilih=='Diambil'?hariIni():'',
+ keterangan:keterangan.value,tgl:tglServis.value||hariIni(),
+ tglSelesai:stPilih=='Selesai'||stPilih=='Diambil'?hariIni():'',
  tglDiambil:stPilih=='Diambil'?hariIni():''});
  dlg.close();render();}
 function simpanStok(){if(!sNama.value)return alert('Isi nama barang');
@@ -279,17 +303,17 @@ function simpanStok(){if(!sNama.value)return alert('Isi nama barang');
 function tambahStok(i){let n=prompt('Tambah berapa?');if(n){stok[i].jumlah+=+n;renderStok();simpanSemua()}}
 function hapusStok(i){if(owner&&confirm('Hapus stok?')){stok.splice(i,1);renderStok();simpanSemua()}}
 function ubah(i){let urut=['Masuk','Dikerjakan','Selesai','Diambil'];
- if(data[i].status=='Proses')data[i].status='Masuk';
  data[i].status=urut[(urut.indexOf(data[i].status)+1)%4]||'Masuk';
  if(data[i].status=='Selesai')data[i].tglSelesai=hariIni();
  if(data[i].status=='Diambil')data[i].tglDiambil=hariIni();
  render()}
 function hapus(i){if(owner&&confirm('Hapus?')){data.splice(i,1);render()}}
-window.ambilData=()=>{let o={};o.data=data;o.stok=stok;o.peng=peng;o.jual=jual;o.hp=hp;o.pin=pinOwner;return JSON.parse(JSON.stringify(o))};
-window.setData=o=>{dariCloud=true;data=o.data||[];stok=o.stok||[];peng=o.peng||[];jual=o.jual||[];hp=o.hp||[];pinOwner=o.pin||'1234';
- data.forEach(x=>{if(!x.status)x.status='Masuk'});
- render();renderStok();renderPeng();renderGaransi();renderHp();renderBuku();dariCloud=false};
-render();
+window.ambilData=t=>JSON.parse(JSON.stringify(semua[t]));
+window.setData=(t,o)=>{dariCloud=true;
+ semua[t]={data:o.data||[],[STRIPPED]
+ if(t==aktif){muatToko();render();renderStok();renderPeng();renderGaransi();renderHp()}
+ dariCloud=false};
+labelMode();render();
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -297,13 +321,15 @@ import {getAuth,signInWithEmailAndPassword,createUserWithEmailAndPassword,onAuth
 import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDP-UVZCsj0F9Sfej6WjfQqRJSxA62HXwE",authDomain:"mitra-cell-ef972.firebaseapp.com",projectId:"mitra-cell-ef972",storageBucket:"mitra-cell-ef972.firebasestorage.app",messagingSenderId:"179214248151",appId:"1:179214248151:web:d067783126562a8e56a892"};
 const appFb=initializeApp(firebaseConfig),auth=getAuth(appFb),db=getFirestore(appFb);
-const ref=doc(db,"toko","data");
-let siap=false;
-window.simpanCloud=function(){if(auth.currentUser&&siap)setDoc(ref,ambilData()).catch(e=>alert('Gagal sinkron: '+e.message))};
+let siap={};
+window.simpanCloud=function(t){if(auth.currentUser&&siap[t])setDoc(doc(db,"toko",t),ambilData(t)).catch(e=>alert('Gagal sinkron: '+e.message))};
 window.masuk=async()=>{try{await signInWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(e){try{await createUserWithEmailAndPassword(auth,"toko@mitracell.app","MitraCell2026")}catch(y){alert(y.message)}}};
 onAuthStateChanged(auth,function(user){
- loginPage.style.display=user?'none':'grid';app.style.display=user?'block':'none';
- if(user)onSnapshot(ref,function(s){siap=true;if(s.exists())setData(s.data());else simpanCloud()},function(e){alert(e.message)});
+ if(user&&sudahPin){loginPage.style.display='none';app.style.display='block';labelMode();render()}
+ if(user)['mitra','gombess'].forEach(t=>{
+  onSnapshot(doc(db,"toko",t),function(s){siap[t]=true;
+   if(s.exists())setData(t,s.data());else simpanCloud(t)},
+  function(e){alert(e.message)})});
 });
 </script>
 </body></html>
