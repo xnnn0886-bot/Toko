@@ -34,6 +34,14 @@ td:first-child,th:first-child{text-align:left}
 .chips button.on{background:#16a34a;color:#fff;border-color:#16a34a;font-weight:700}
 label{font-size:14px;color:#333}
 .untung{color:#16a34a;font-weight:800;font-size:20px}
+#struk{display:none}
+@media print{
+ body>*{display:none!important}
+ #struk{display:block!important;color:#000;background:#fff;width:58mm;font-family:monospace;font-size:12px;padding:4mm}
+ #struk h3{text-align:center;margin:2px 0}
+ #struk hr{border:0;border-top:1px dashed #000}
+ #struk .r{display:flex;justify-content:space-between}
+}
 </style></head><body>
 <div id="loginPage"><div style="width:100%;max-width:340px">
 <div class="ico" style="width:64px;height:64px;font-size:30px;margin:auto">▣</div>
@@ -155,6 +163,7 @@ label{font-size:14px;color:#333}
 <input id="hKondisi" placeholder="Kondisi / minus">
 <button class="btn" style="width:100%" onclick="simpanHp()">Simpan HP Second</button>
 <button onclick="dlgHp.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
+<div id="struk"></div>
 <script>
 const PIN={owner:'584643',mitra:'1986',gombess:'220683'};
 const TOKO={mitra:{nama:'Mitra Cell',bagi:[['Investor',50],['Pengelola 1',25],['Pengelola 2',25]]},
@@ -204,7 +213,7 @@ function render(){
  ringkas.textContent=owner?TOKO[aktif].nama+' · Servis '+rp(servis)+' · Aksesoris '+rp(acc)+' · Untung HP '+rp(untungHp)+' · Modal '+rp(modal)+' · Keluar '+rp(totalKeluar()):TOKO[aktif].nama;
  tabs.innerHTML=['Semua','Masuk','Dikerjakan','Selesai','Diambil','Cancel'].map(s=>`<button class="${filter==s?'on':''}" onclick="filter='${s}';render()">${s} ${s=='Semua'?data.length:data.filter(x=>x.status==s).length}</button>`).join('');
  let d=data.filter(x=>filter=='Semua'||x.status==filter);
- list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status||'Masuk'}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.kelengkapan?' · '+x.kelengkapan:''}${x.teknisi?' · Teknisi: '+x.teknisi:''}${x.stokDipakai?' · Stok: '+x.stokDipakai:''} · Masuk ${x.tgl||''}${x.tglDiambil?' · Diambil '+x.tglDiambil:''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)} · ${x.metodeBayar||''}${owner?' · Untung '+rp(x.harga-modalServis(x)):''}${x.keterangan?'<br><small>'+x.keterangan+'</small>':''}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> ${btnHapus('hapus('+data.indexOf(x)+')')}</div>`).join('')
+ list.innerHTML=d.length?d.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">${x.status||'Masuk'}</span><br>${x.nama} · ${x.nohp}<br><small>${x.rusak}${x.kelengkapan?' · '+x.kelengkapan:''}${x.teknisi?' · Teknisi: '+x.teknisi:''}${x.stokDipakai?' · Stok: '+x.stokDipakai:''} · Masuk ${x.tgl||''}${x.tglDiambil?' · Diambil '+x.tglDiambil:''}</small><br><b>${rp(x.harga)}</b> · Sisa ${rp(x.harga-x.dp)} · ${x.metodeBayar||''}${owner?' · Untung '+rp(x.harga-modalServis(x)):''}${x.keterangan?'<br><small>'+x.keterangan+'</small>':''}<br><br><button onclick="ubah(${data.indexOf(x)})">Ubah Status</button> <button onclick="cetak(${data.indexOf(x)})">🖨 Cetak Struk</button> ${btnHapus('hapus('+data.indexOf(x)+')')}</div>`).join('')
  :`<div class="empty"><h3>Belum ada servis di ${TOKO[aktif].nama}</h3><button class="btn" onclick="bukaServis()">+ Servis masuk</button></div>`;
  listJual.innerHTML=jual.length?'<h3 class="judul">Penjualan Aksesoris</h3>'+jual.map(x=>`<div class="item"><b>${x.nama}</b> x${x.qty}<br><small>${x.tanggal}${owner?' · Modal '+rp(x.modal):''} · Jual ${rp(x.harga)}</small><br><b>${rp(x.qty*x.harga)}</b> ${btnHapus('hapusJual('+jual.indexOf(x)+')')}</div>`).join(''):'';
  simpanSemua();}
@@ -310,6 +319,26 @@ function ubah(i){let urut=['Masuk','Dikerjakan','Selesai','Diambil'];
  if(data[i].status=='Diambil')data[i].tglDiambil=hariIni();
  render()}
 function hapus(i){if(owner&&confirm('Hapus?')){data.splice(i,1);render()}}
+function cetak(i){let x=data[i];
+ document.getElementById('struk').innerHTML=`
+ <h3>${TOKO[aktif].nama.toUpperCase()}</h3>
+ <h3>NOTA SERVIS HP</h3><hr>
+ <div class="r"><span>Tanggal</span><span>${x.tgl||''}</span></div>
+ <div class="r"><span>Nama</span><span>${x.nama}</span></div>
+ <div class="r"><span>No WA</span><span>${x.nohp}</span></div>
+ <div class="r"><span>Tipe HP</span><span>${x.unit}</span></div>
+ <div>Kerusakan: ${x.rusak}</div>
+ <div>Kelengkapan: ${x.kelengkapan||'HP saja'}</div>
+ ${x.teknisi?'<div>Teknisi: '+x.teknisi+'</div>':''}
+ <div>Garansi: ${x.garansiHari?x.garansiHari+' hari':'-'}</div><hr>
+ <div class="r"><span>Biaya</span><span>${rp(x.harga)}</span></div>
+ <div class="r"><span>DP</span><span>${rp(x.dp)}</span></div>
+ <div class="r"><b>Sisa bayar</b><b>${rp(x.harga-x.dp)}</b></div><hr>
+ <p>Struk ini bukti pengambilan HP.<br>
+ HP tidak diambil lebih dari 30 hari<br>
+ di luar tanggung jawab kami.<br><br>
+ Terima kasih</p>`;
+ window.print();}
 window.ambilData=t=>JSON.parse(JSON.stringify(semua[t]));
 window.setData=(t,o)=>{dariCloud=true;semua[t]=Object.assign(kosong(),o);
  if(t==aktif){muatToko();render();renderStok();renderPeng();renderGaransi();renderHp()}
