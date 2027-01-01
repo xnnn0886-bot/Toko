@@ -48,7 +48,7 @@ label{font-size:14px;color:#333}
 <div id="app">
 <header><div class="logo"><div class="ico">▣</div>
 <select id="pilihToko" onchange="gantiToko(this.value)" disabled>
-<option value="mitra">Mitra Cell</option>
+<option value="mitra">Fatchul Phonsel</option>
 <option value="gombess">Gombess Cell</option>
 </select></div>
 <button id="btnMode" onclick="keluar()">Keluar</button>
@@ -137,7 +137,7 @@ label{font-size:14px;color:#333}
 <button onclick="dlg.close()" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
 <dialog id="dlgStok"><h3>+ Tambah Stok</h3>
 <select id="sKategori"><option>Servis</option><option>Aksesoris</option></select>
-<input id="sNama" placeholder="Nama barang, misal: Baterai oppo a16"><input id="sJumlah" type="number" placeholder="Jumlah">
+<input id="sNama" placeholder="Nama barang, misal: Tombol oppo a16"><input id="sJumlah" type="number" placeholder="Jumlah">
 <input id="sModal" type="number" placeholder="Harga modal"><input id="sJual" type="number" placeholder="Harga jual">
 <button class="btn" style="width:100%" onclick="simpanStok()">Simpan Stok</button>
 <button onclick="dlgStok.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
@@ -161,7 +161,7 @@ label{font-size:14px;color:#333}
 <button onclick="dlgHp.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
 <script>
 const PIN={owner:'584643',mitra:'1986',gombess:'220683'};
-const TOKO={mitra:{nama:'Mitra Cell',bagi:[['Investor',50],['Pengelola 1',25],['Pengelola 2',25]]},
+const TOKO={mitra:{nama:'Fatchul Phonsel',bagi:[['Investor',50],['Pengelola 1',25],['Pengelola 2',25]]},
 gombess:{nama:'Gombess Cell',bagi:[['Pemilik',50],['Teknisi',50]]}};
 let aktif='mitra',owner=false,dariCloud=false,sudahPin=false;
 function kosong(){let o={};o.data=[];o.stok=[];o.peng=[];o.jual=[];o.hp=[];return o}
@@ -183,7 +183,7 @@ function masukPin(){let p=pinLogin.value.trim();
  if(window.masuk)masuk()}
 function keluar(){owner=false;sudahPin=false;aktif='mitra';muatToko();
  loginPage.style.display='grid';app.style.display='none';halaman('servis')}
-function labelMode(){btnMode.textContent=(owner?'👑 Owner':'🔒 Admin '+(aktif=='mitra'?'Mitra':'Gombess'))+' · Keluar';
+function labelMode(){btnMode.textContent=(owner?'👑 Owner':'🔒 Admin '+(aktif=='mitra'?'Fatchul':'Gombess'))+' · Keluar';
  pilihToko.disabled=!owner;pilihToko.value=aktif}
 function gantiToko(v){if(!owner){pilihToko.value=aktif;return}
  aktif=v;muatToko();labelMode();halaman('servis');render();renderStok();renderPeng();renderHp();renderGaransi()}
@@ -305,13 +305,13 @@ function renderStok(){let q=(cariStok.value||'').toLowerCase();
  let a=stok.filter(x=>x.kategori=='Aksesoris'&&x.nama.toLowerCase().includes(q));
  let h=hp.filter(x=>!x.terjual&&(x.unit+' '+x.imei).toLowerCase().includes(q));
  let html='<h3 class="judul">🔧 Stok Servis</h3>';
- if(!s.length)html+='<div class="empty">Kosong</div>';
  ['LCD','Baterai','Tombol','Konektor','Lainnya'].forEach(jenis=>{
   let perJenis=s.filter(x=>jenisDari(x.nama)==jenis);
-  if(!perJenis.length)return;
+  if(q&&!perJenis.length)return;
   let totalPcs=perJenis.reduce((t,x)=>t+ +x.jumlah,0);
   html+=`<details ${q?'open':''} style="margin:14px 14px 0;background:#fff;border-radius:16px;padding:14px">
    <summary style="font-weight:800;font-size:17px;cursor:pointer">${jenis} <span class="badge">${perJenis.length} item · ${totalPcs} pcs</span></summary>`;
+  if(!perJenis.length)html+='<div style="padding:12px 0;color:#666">Kosong, belum ada stok '+jenis+'</div>';
   [...MEREK,'Lainnya'].forEach(merek=>{
    let perMerek=perJenis.filter(x=>merekDari(x.nama)==merek)
     .sort((x,y)=>x.nama.localeCompare(y.nama));
