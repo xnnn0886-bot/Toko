@@ -111,8 +111,9 @@ label{font-size:14px;color:#333}
 </div>
 <label>Biaya</label><input id="harga" type="number" placeholder="Rp 0" oninput="hitungUntung()">
 <label>Status</label><div class="chips" id="chipStatus"></div>
-<label>Pakai stok servis</label><select id="pakaiStok" onchange="hitungUntung()"></select>
-<label>Jumlah stok</label><input id="qtyStok" type="number" value="1" oninput="hitungUntung()">
+<label>Pakai stok servis</label>
+<div id="listPart"></div>
+<button type="button" class="btn2" style="width:100%;margin-bottom:12px" onclick="tambahPart()">+ Tambah Part / Stok</button>
 <h4>Detail lainnya</h4>
 <div class="grid2">
 <div><label>Tanggal</label><input id="tglServis" type="date"></div>
@@ -190,7 +191,18 @@ function buatChips(){
  `<button class="${stPilih==s?'on':''}" onclick="stPilih='${s}';buatChips()">${s}</button>`).join('');
  chipBayar.innerHTML=['Cash','QRIS','Transfer','Belum bayar'].map(s=>
  `<button class="${bayarPilih==s?'on':''}" onclick="bayarPilih='${s}';buatChips()">${s}</button>`).join('');}
-function hitungUntung(){let i=+pakaiStok.value,ms=i>=0?stok[i].modal*(+qtyStok.value||1):0;
+function opsiStok(){let s=stok.map((x,i)=>[x,i]).filter(([x])=>(x.kategori||'Servis')=='Servis');
+ return '<option value="-1">Tidak pakai stok</option>'+s.map(([x,i])=>`<option value="${i}">${x.nama} (sisa ${x.jumlah})</option>`).join('');}
+function tambahPart(){let d=document.createElement('div');
+ d.innerHTML=`<div style="display:flex;gap:8px;align-items:start">
+ <select class="partStok" onchange="hitungUntung()" style="flex:3">${opsiStok()}</select>
+ <input class="partQty" type="number" value="1" min="1" oninput="hitungUntung()" style="flex:1">
+ <button type="button" onclick="this.parentNode.parentNode.remove();hitungUntung()" style="padding:13px;border:0;border-radius:12px;background:#fee2e2">✕</button>
+ </div>`;
+ listPart.appendChild(d);hitungUntung();}
+function partDipilih(){return [...document.querySelectorAll('#listPart > div')].map(d=>({
+ i:+d.querySelector('.partStok').value,q:+d.querySelector('.partQty').value||1})).filter(x=>x.i>=0);}
+function hitungUntung(){let ms=partDipilih().reduce((a,x)=>a+stok[x.i].modal*x.q,0);
  txtUntung.textContent=owner?rp((+harga.value||0)-ms-(+modalPart.value||0)):'Rp •••';}
 function halaman(h){['Servis','Stok','Peng','Garansi','Hp','Buku'].forEach(x=>document.getElementById('hal'+x).style.display='none');
  document.getElementById('hal'+h[0].toUpperCase()+h.slice(1)).style.display='block';
@@ -289,11 +301,13 @@ function simpanHp(){if(!hUnit.value||!hBeli.value)return alert('Isi tipe HP dan 
  dlgHp.close();renderHp();render();}
 function jualHp(i){let n=prompt('Terjual berapa?',hp[i].rencanaJual||'');if(n){hp[i].terjual=true;hp[i].hargaJual=+n;hp[i].tglJual=hariIni();renderHp();render()}}
 function hapusHp(i){if(owner&&confirm('Hapus?')){hp.splice(i,1);renderHp();render()}}
-function bukaServis(){let s=stok.map((x,i)=>[x,i]).filter(([x])=>(x.kategori||'Servis')=='Servis');
- pakaiStok.innerHTML='<option value="-1">Tidak pakai stok</option>'+s.map(([x,i])=>`<option value="${i}">${x.nama} (sisa ${x.jumlah})</option>`).join('');
+function bukaServis(){listPart.innerHTML='';tambahPart();
  stPilih='Masuk';bayarPilih='Belum bayar';tglServis.value=hariIni();buatChips();hitungUntung();dlg.showModal();}
-function simpan(){let i=+pakaiStok.value,q=+qtyStok.value||1,info='',modalStok=0;
- if(i>=0){if(stok[i].jumlah<q)return alert('Stok tidak cukup');stok[i].jumlah-=q;info=stok[i].nama+' x'+q;modalStok=stok[i].modal*q;}
+function simpan(){let parts=partDipilih(),info='',modalStok=0,cek={};
+ parts.forEach(x=>cek[x.i]=(cek[x.i]||0)+x.q);
+ for(let i in cek)if(stok[i].jumlah<cek[i])return alert('Stok '+stok[i].nama+' tidak cukup, sisa '+stok[i].jumlah);
+ parts.forEach(x=>{stok[x.i].jumlah-=x.q;modalStok+=stok[x.i].modal*x.q;});
+ info=parts.map(x=>stok[x.i].nama+' x'+x.q).join(', ');
  data.unshift({nama:nama.value,nohp:nohp.value,unit:unit.value,rusak:rusak.value,kelengkapan:kelengkapan.value,
  harga:+harga.value||0,dp:+dp.value||0,status:stPilih,stokDipakai:info,modalStok:modalStok,
  teknisi:teknisi.value,modalPart:+modalPart.value||0,metodeBayar:bayarPilih,garansiHari:+garansiHari.value,
