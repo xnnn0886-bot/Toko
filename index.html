@@ -137,7 +137,7 @@ label{font-size:14px;color:#333}
 <button onclick="dlg.close()" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
 <dialog id="dlgStok"><h3>+ Tambah Stok</h3>
 <select id="sKategori"><option>Servis</option><option>Aksesoris</option></select>
-<input id="sNama" placeholder="Nama barang, misal: Lcd oppo a16"><input id="sJumlah" type="number" placeholder="Jumlah">
+<input id="sNama" placeholder="Nama barang, misal: Baterai oppo a16"><input id="sJumlah" type="number" placeholder="Jumlah">
 <input id="sModal" type="number" placeholder="Harga modal"><input id="sJual" type="number" placeholder="Harga jual">
 <button class="btn" style="width:100%" onclick="simpanStok()">Simpan Stok</button>
 <button onclick="dlgStok.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
@@ -310,19 +310,22 @@ function renderStok(){let q=(cariStok.value||'').toLowerCase();
   let perJenis=s.filter(x=>jenisDari(x.nama)==jenis);
   if(!perJenis.length)return;
   let totalPcs=perJenis.reduce((t,x)=>t+ +x.jumlah,0);
-  html+=`<details open style="margin:14px 14px 0;background:#fff;border-radius:16px;padding:14px">
+  html+=`<details ${q?'open':''} style="margin:14px 14px 0;background:#fff;border-radius:16px;padding:14px">
    <summary style="font-weight:800;font-size:17px;cursor:pointer">${jenis} <span class="badge">${perJenis.length} item · ${totalPcs} pcs</span></summary>`;
   [...MEREK,'Lainnya'].forEach(merek=>{
    let perMerek=perJenis.filter(x=>merekDari(x.nama)==merek)
     .sort((x,y)=>x.nama.localeCompare(y.nama));
    if(!perMerek.length)return;
-   html+=`<div style="margin-top:12px;font-weight:700;color:#16a34a">${jenis} ${merek}</div>`
+   let pcsMerek=perMerek.reduce((t,x)=>t+ +x.jumlah,0);
+   html+=`<details ${q?'open':''} style="margin-top:10px;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px">
+    <summary style="font-weight:700;color:#16a34a;cursor:pointer">${jenis} ${merek} <span class="badge">${perMerek.length} item · ${pcsMerek} pcs</span></summary>`
     +perMerek.map(x=>`<div style="border-top:1px solid #eee;padding:10px 0">
       <b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>
       ${owner?'Modal '+rp(x.modal)+' · ':''}Jual ${rp(x.jual)}
       ${owner?'<br><small>Total modal '+rp(x.modal*x.jumlah)+'</small>':''}
       <br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> ${btnHapus('hapusStok('+stok.indexOf(x)+')')}
-     </div>`).join('');
+     </div>`).join('')
+    +'</details>';
   });
   html+='</details>';
  });
