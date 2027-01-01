@@ -304,9 +304,31 @@ function renderStok(){let q=(cariStok.value||'').toLowerCase();
  let s=stok.filter(x=>(x.kategori||'Servis')=='Servis'&&x.nama.toLowerCase().includes(q));
  let a=stok.filter(x=>x.kategori=='Aksesoris'&&x.nama.toLowerCase().includes(q));
  let h=hp.filter(x=>!x.terjual&&(x.unit+' '+x.imei).toLowerCase().includes(q));
- listStok.innerHTML='<h3 class="judul">🔧 Stok Servis</h3>'+(s.length?s.map(kartuStok).join(''):'<div class="empty">Kosong</div>')
- +'<h3 class="judul">🛒 Stok Aksesoris</h3>'+(a.length?a.map(kartuStok).join(''):'<div class="empty">Kosong</div>')
- +'<h3 class="judul">📱 HP Second Ready</h3>'+(h.length?h.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">Ready</span><br><small>IMEI ${x.imei}</small><br>${owner?'Modal '+rp(x.beli)+' · ':''}Jual ${rp(x.rencanaJual)}</div>`).join(''):'<div class="empty">Kosong</div>');}
+ let html='<h3 class="judul">🔧 Stok Servis</h3>';
+ if(!s.length)html+='<div class="empty">Kosong</div>';
+ ['LCD','Baterai','Tombol','Konektor','Lainnya'].forEach(jenis=>{
+  let perJenis=s.filter(x=>jenisDari(x.nama)==jenis);
+  if(!perJenis.length)return;
+  let totalPcs=perJenis.reduce((t,x)=>t+ +x.jumlah,0);
+  html+=`<details open style="margin:14px 14px 0;background:#fff;border-radius:16px;padding:14px">
+   <summary style="font-weight:800;font-size:17px;cursor:pointer">${jenis} <span class="badge">${perJenis.length} item · ${totalPcs} pcs</span></summary>`;
+  [...MEREK,'Lainnya'].forEach(merek=>{
+   let perMerek=perJenis.filter(x=>merekDari(x.nama)==merek)
+    .sort((x,y)=>x.nama.localeCompare(y.nama));
+   if(!perMerek.length)return;
+   html+=`<div style="margin-top:12px;font-weight:700;color:#16a34a">${jenis} ${merek}</div>`
+    +perMerek.map(x=>`<div style="border-top:1px solid #eee;padding:10px 0">
+      <b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>
+      ${owner?'Modal '+rp(x.modal)+' · ':''}Jual ${rp(x.jual)}
+      ${owner?'<br><small>Total modal '+rp(x.modal*x.jumlah)+'</small>':''}
+      <br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> ${btnHapus('hapusStok('+stok.indexOf(x)+')')}
+     </div>`).join('');
+  });
+  html+='</details>';
+ });
+ html+='<h3 class="judul">🛒 Stok Aksesoris</h3>'+(a.length?a.map(kartuStok).join(''):'<div class="empty">Kosong</div>')
+ +'<h3 class="judul">📱 HP Second Ready</h3>'+(h.length?h.map(x=>`<div class="item"><b>${x.unit}</b> <span class="badge">Ready</span><br><small>IMEI ${x.imei}</small><br>${owner?'Modal '+rp(x.beli)+' · ':''}Jual ${rp(x.rencanaJual)}</div>`).join(''):'<div class="empty">Kosong</div>');
+ listStok.innerHTML=html;}
 function renderPeng(){totalPeng.textContent=rp(totalKeluar());
  listPeng.innerHTML=peng.length?peng.map(x=>`<div class="item"><b>${x.ket}</b><br><small>${x.tanggal}</small><br><b style="color:#dc2626">-${rp(x.nominal)}</b><br><br>${btnHapus('hapusPeng('+peng.indexOf(x)+')')}</div>`).join(''):`<div class="empty"><h3>Belum ada pengeluaran</h3></div>`;}
 function renderGaransi(){let q=(cariGaransi.value||'').toLowerCase();
