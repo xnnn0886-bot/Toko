@@ -172,6 +172,7 @@ muatToko();
 const rp=n=>'Rp'+(+n||0).toLocaleString('id-ID'),hariIni=()=>new Date().toISOString().slice(0,10);
 const totalKeluar=()=>peng.reduce((a,x)=>a+ +x.nominal,0);
 const btnHapus=fn=>owner?`<button onclick="${fn}">Hapus</button>`:'';
+const btnEdit=i=>owner?`<button onclick="editStok(${i})">✏️ Edit</button>`:'';
 const modalServis=x=>(x.modalStok||0)+(x.modalPart||0);
 function masukPin(){let p=pinLogin.value.trim();
  if(p==PIN.owner){owner=true;aktif='mitra'}
@@ -299,7 +300,7 @@ function renderBuku(){
  ${p.map(x=>`<div class="item">💸 <b>${x.ket}</b><br><small>${x.tanggal}</small> <b style="color:#dc2626">-${rp(x.nominal)}</b></div>`).join('')}`;}
 function salinRekap(){if(!owner)return alert('Hanya Owner');renderBuku();navigator.clipboard.writeText(rekapText).then(()=>alert('Rekap tersalin, tinggal paste ke WA'))}
 function kirimWA(){if(!owner)return alert('Hanya Owner');renderBuku();window.open('https://wa.me/?text='+encodeURIComponent(rekapText))}
-function kartuStok(x){return `<div class="item"><b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>${owner?'Modal '+rp(x.modal)+' · ':''}Jual ${rp(x.jual)}${owner?'<br><small>Total modal '+rp(x.modal*x.jumlah)+'</small>':''}<br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> ${btnHapus('hapusStok('+stok.indexOf(x)+')')}</div>`}
+function kartuStok(x){return `<div class="item"><b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>${owner?'Modal '+rp(x.modal)+' · ':''}Jual ${rp(x.jual)}${owner?'<br><small>Total modal '+rp(x.modal*x.jumlah)+'</small>':''}<br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> ${btnEdit(stok.indexOf(x))} ${btnHapus('hapusStok('+stok.indexOf(x)+')')}</div>`}
 function renderStok(){let q=(cariStok.value||'').toLowerCase();
  let s=stok.filter(x=>(x.kategori||'Servis')=='Servis'&&x.nama.toLowerCase().includes(q));
  let a=stok.filter(x=>x.kategori=='Aksesoris'&&x.nama.toLowerCase().includes(q));
@@ -323,7 +324,7 @@ function renderStok(){let q=(cariStok.value||'').toLowerCase();
       <b>${x.nama}</b> <span class="badge">Sisa ${x.jumlah}</span><br>
       ${owner?'Modal '+rp(x.modal)+' · ':''}Jual ${rp(x.jual)}
       ${owner?'<br><small>Total modal '+rp(x.modal*x.jumlah)+'</small>':''}
-      <br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> ${btnHapus('hapusStok('+stok.indexOf(x)+')')}
+      <br><br><button onclick="tambahStok(${stok.indexOf(x)})">+ Stok</button> ${btnEdit(stok.indexOf(x))} ${btnHapus('hapusStok('+stok.indexOf(x)+')')}
      </div>`).join('')
     +'</details>';
   });
@@ -380,6 +381,13 @@ function simpanStok(){if(!sNama.value)return alert('Isi nama barang');
  stok.unshift({kategori:sKategori.value,nama:sNama.value,jumlah:+sJumlah.value||0,modal:+sModal.value||0,jual:+sJual.value||0});
  dlgStok.close();renderStok();simpanSemua();}
 function tambahStok(i){let n=prompt('Tambah berapa?');if(n){stok[i].jumlah+=+n;renderStok();simpanSemua()}}
+function editStok(i){if(!owner)return;let x=stok[i];
+ let nama=prompt('Nama barang:',x.nama);if(nama==null)return;
+ let jumlah=prompt('Sisa stok:',x.jumlah);if(jumlah==null)return;
+ let modal=prompt('Harga modal:',x.modal);if(modal==null)return;
+ let jual=prompt('Harga jual:',x.jual);if(jual==null)return;
+ x.nama=nama||x.nama;x.jumlah=+jumlah||0;x.modal=+modal||0;x.jual=+jual||0;
+ renderStok();simpanSemua();}
 function hapusStok(i){if(owner&&confirm('Hapus stok?')){stok.splice(i,1);renderStok();simpanSemua()}}
 function ubah(i){let urut=['Masuk','Dikerjakan','Selesai','Diambil'];
  data[i].status=urut[(urut.indexOf(data[i].status)+1)%4]||'Masuk';
