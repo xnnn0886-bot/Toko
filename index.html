@@ -36,6 +36,7 @@ td:first-child,th:first-child{text-align:left}
 .chips button.on{background:#16a34a;color:#fff;border-color:#16a34a;font-weight:700}
 label{font-size:14px;color:#333}
 .untung{color:#16a34a;font-weight:800;font-size:20px}
+.partBox{border:1px solid #e5e7eb;border-radius:14px;padding:10px;margin:6px 0 12px;background:#fafafa}
 </style></head><body>
 <div id="loginPage"><div style="width:100%;max-width:340px">
 <div class="ico" style="width:64px;height:64px;font-size:30px;margin:auto">▣</div>
@@ -136,7 +137,7 @@ label{font-size:14px;color:#333}
 <button onclick="dlg.close()" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
 <dialog id="dlgStok"><h3>+ Tambah Stok</h3>
 <select id="sKategori"><option>Servis</option><option>Aksesoris</option></select>
-<input id="sNama" placeholder="Nama barang"><input id="sJumlah" type="number" placeholder="Jumlah">
+<input id="sNama" placeholder="Nama barang, misal: Lcd oppo a16"><input id="sJumlah" type="number" placeholder="Jumlah">
 <input id="sModal" type="number" placeholder="Harga modal"><input id="sJual" type="number" placeholder="Harga jual">
 <button class="btn" style="width:100%" onclick="simpanStok()">Simpan Stok</button>
 <button onclick="dlgStok.close()" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px">Batal</button></dialog>
@@ -191,17 +192,52 @@ function buatChips(){
  `<button class="${stPilih==s?'on':''}" onclick="stPilih='${s}';buatChips()">${s}</button>`).join('');
  chipBayar.innerHTML=['Cash','QRIS','Transfer','Belum bayar'].map(s=>
  `<button class="${bayarPilih==s?'on':''}" onclick="bayarPilih='${s}';buatChips()">${s}</button>`).join('');}
-function opsiStok(){let s=stok.map((x,i)=>[x,i]).filter(([x])=>(x.kategori||'Servis')=='Servis');
- return '<option value="-1">Tidak pakai stok</option>'+s.map(([x,i])=>`<option value="${i}">${x.nama} (sisa ${x.jumlah})</option>`).join('');}
-function tambahPart(){let d=document.createElement('div');
- d.innerHTML=`<div style="display:flex;gap:8px;align-items:start">
- <select class="partStok" onchange="hitungUntung()" style="flex:3">${opsiStok()}</select>
- <input class="partQty" type="number" value="1" min="1" oninput="hitungUntung()" style="flex:1">
- <button type="button" onclick="this.parentNode.parentNode.remove();hitungUntung()" style="padding:13px;border:0;border-radius:12px;background:#fee2e2">✕</button>
+const MEREK=['Oppo','Realme','Vivo','Samsung','Infinix','Redmi','Xiaomi','Poco','iPhone','Tecno','Itel'];
+function jenisDari(nama){let n=(nama||'').toLowerCase();
+ if(n.includes('lcd'))return 'LCD';
+ if(n.includes('baterai')||n.includes('batrai')||n.includes('battery')||n.startsWith('blp')||n.includes(' blp'))return 'Baterai';
+ if(n.includes('tombol')||n.includes('flexibel on')||n.includes('flexible on')||n.includes('on off')||n.includes('on/off')||n.includes('volume'))return 'Tombol';
+ if(n.includes('konektor')||n.includes('connector')||n.includes('cas')||n.includes('charging')||n.includes('papan cas'))return 'Konektor';
+ return 'Lainnya';}
+function merekDari(nama){let n=(nama||'').toLowerCase();
+ for(let m of MEREK)if(n.includes(m.toLowerCase()))return m;
+ if(n.includes('iphone')||n.includes(' ip '))return 'iPhone';
+ return 'Lainnya';}
+function isiItem(box){let jenis=box.querySelector('.jenisPart').value;
+ let merek=box.querySelector('.merekPart').value;
+ let sel=box.querySelector('.partStok');
+ box.querySelector('.merekPart').style.display=jenis?'block':'none';
+ sel.parentNode.style.display=jenis?'flex':'none';
+ if(!jenis){sel.innerHTML='<option value="-1">Tidak pakai stok</option>';hitungUntung();return}
+ let s=stok.map((x,i)=>[x,i]).filter(([x])=>(x.kategori||'Servis')=='Servis'
+  &&jenisDari(x.nama)==jenis
+  &&(merek=='Semua'||merekDari(x.nama)==merek));
+ sel.innerHTML='<option value="-1">-- Pilih '+jenis+(merek=='Semua'?'':' '+merek)+' --</option>'
+  +(s.length?s.map(([x,i])=>`<option value="${i}">${x.nama} (sisa ${x.jumlah})</option>`).join('')
+  :'<option value="-1">Stok kosong</option>');
+ hitungUntung();}
+function tambahPart(){let d=document.createElement('div');d.className='partBox';
+ d.innerHTML=`
+ <div style="display:flex;gap:8px">
+  <select class="jenisPart" style="flex:1" onchange="isiItem(this.closest('.partBox'))">
+   <option value="">Tidak pakai stok</option>
+   <option>LCD</option><option>Baterai</option><option>Tombol</option>
+   <option>Konektor</option><option>Lainnya</option>
+  </select>
+  <button type="button" onclick="this.closest('.partBox').remove();hitungUntung()" style="padding:0 14px;height:46px;margin-top:6px;border:0;border-radius:12px;background:#fee2e2">✕</button>
+ </div>
+ <select class="merekPart" style="display:none" onchange="isiItem(this.closest('.partBox'))">
+  <option value="Semua">Semua merek</option>
+  ${MEREK.map(m=>`<option>${m}</option>`).join('')}
+  <option>Lainnya</option>
+ </select>
+ <div style="display:none;gap:8px;align-items:start">
+  <select class="partStok" onchange="hitungUntung()" style="flex:3"><option value="-1">Tidak pakai stok</option></select>
+  <input class="partQty" type="number" value="1" min="1" oninput="hitungUntung()" style="flex:1">
  </div>`;
  listPart.appendChild(d);hitungUntung();}
-function partDipilih(){return [...document.querySelectorAll('#listPart > div')].map(d=>({
- i:+d.querySelector('.partStok').value,q:+d.querySelector('.partQty').value||1})).filter(x=>x.i>=0);}
+function partDipilih(){return [...document.querySelectorAll('#listPart .partBox')].map(d=>({
+ i:+d.querySelector('.partStok').value,q:+d.querySelector('.partQty').value||1})).filter(x=>x.i>=0&&stok[x.i]);}
 function hitungUntung(){let ms=partDipilih().reduce((a,x)=>a+stok[x.i].modal*x.q,0);
  txtUntung.textContent=owner?rp((+harga.value||0)-ms-(+modalPart.value||0)):'Rp •••';}
 function halaman(h){['Servis','Stok','Peng','Garansi','Hp','Buku'].forEach(x=>document.getElementById('hal'+x).style.display='none');
